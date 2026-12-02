@@ -1,0 +1,87 @@
+PROJECT ARCHIVER 0.4.4 - FINAL CUT PANEL (Window > Extensions)
+=============================================================
+Nothing here is tested on macOS. Compile errors and signing problems are possible.
+The FCP Archiver app does the work. The panel can:
+- take a dropped packed .dmg (the app unpacks it),
+- take a dropped Final Cut library (.fcpbundle) and start archiving it in the app,
+- show a small progress bar with the time left for a running archive,
+- list your last 3 archives with an Open button,
+- remind you when the newest archive is 14 days old or more, or none was made yet.
+Honest limit: Final Cut does not tell the panel which library is open. To archive the library you are
+working on, drag its .fcpbundle from Finder onto the panel.
+
+EASIEST: double-click "Build and Install.command" in the package folder. It builds, installs and registers the panel, asking before each step.
+
+NEW: the zip already has ProjectArchiver.xcodeproj with both targets. Open it, press Build, and skip Parts B and C.
+Parts B and C below are the manual fallback if Xcode refuses to open the project.
+
+Do the app first (README). The panel is optional. If it fails, use the plain-text fallback at the end.
+
+PART A - what you need
+1. Xcode (you have it) and a free Apple ID added in Xcode > Settings > Accounts.
+2. Apple's Workflow Extension SDK. Download it from developer.apple.com (Downloads > "Workflow Extensions SDK"),
+   open the .pkg and run its installer. It installs to /Library/Developer/SDKs/WorkflowExtensionSDK.sdk:
+   the Xcode template "Final Cut Pro Workflow Extension", the ProExtensionHost framework, and the static
+   library libProExtension.a that provides the entry symbol _ProExtensionMain. Restart Xcode after installing.
+   Without it the panel cannot link: the build fails with  Undefined symbols ... "_ProExtensionMain".
+   The ready project links exactly like Apple's template: ADDITIONAL_SDKS points at that .sdk, Other Linker
+   Flags are  -fapplication-extension -lProExtension,  and the entry point is the build setting
+   LD_ENTRY_POINT = _ProExtensionMain.
+
+PART B - one Xcode project for the app plus the panel
+1. Xcode > File > New > Project > macOS > App. Product Name: ProjectArchiver. Interface: SwiftUI. Language: Swift.
+   Organization Identifier: anything of yours (for example local.yourname). Save it next to the ProjectArchiver folder.
+2. In the new project delete the template files (ProjectArchiverApp.swift, ContentView.swift, Assets, preview content).
+3. Drag every file from Sources/ProjectArchiver/*.swift into the app target ("Copy items if needed" ticked, target ProjectArchiver ticked).
+4. Drag these into the app target too. They must appear under Build Phases > Copy Bundle Resources:
+   Resources/archive.sh, Resources/AppIcon.icns, Resources/AppIconLight.png, Resources/AppIconDark.png,
+   Resources/PlaypenSansArabic.ttf, Resources/OFL-PlaypenSansArabic.txt
+5. App target > Build Settings:
+   - Info.plist File = the Packaging/Info.plist path (copy it into the project first), and set Generate Info.plist File = No.
+   - Product Name = ProjectArchiver (the plist names the executable ProjectArchiver).
+   - macOS Deployment Target = 13.0.
+6. App target > Signing & Capabilities: choose your Personal Team. REMOVE the "App Sandbox" capability if it is there
+   (the app must run outside the sandbox to read libraries). Hardened Runtime: turn it OFF for local use.
+7. Product > Build. If it fails, send me the first red error with its file and line.
+
+PART C - add the panel
+1. File > New > Target > macOS > Workflow Extension > "Final Cut Pro Workflow Extension". Name: ProjectArchiverPanel.
+   Embed in Application: ProjectArchiver. Language: Swift.
+2. Delete the template's source files. Drag in Extension/ExtensionViewController.swift and Extension/PanelView.swift
+   (target membership: ONLY the extension).
+3. Replace the extension's Info.plist with Extension/Info.plist (Build Settings > Info.plist File) and its entitlements with
+   Extension/Extension.entitlements (Build Settings > Code Signing Entitlements).
+4. Extension target > Build Settings:
+   - Link settings, copied from Apple's template: Additional SDKs = /Library/Developer/SDKs/WorkflowExtensionSDK.sdk,
+     Other Linker Flags =  -fapplication-extension -lProExtension,  and add the build setting
+     LD_ENTRY_POINT = _ProExtensionMain  (a custom setting; it replaces the older  -e _ProExtensionMain  linker flag).
+   - Enable Hardened Runtime = NO (or, if you keep it, turn "Disable Library Validation" on). Library Validation breaks extension loading.
+   - Signing: the same Personal Team.
+5. Make sure the extension is listed in the app target > General > Frameworks, Libraries > "Embedded Content"
+   (the template normally does this).
+6. Select the ProjectArchiver (app) scheme > Product > Build. Then Product > Show Build Folder in Finder,
+   copy "FCP Archiver.app" to /Applications and open it once.
+7. Quit and reopen Final Cut. Open Window > Extensions > FCP Archiver. If it is missing, see Troubleshooting.
+
+PART D - use it
+1. In the app, set "Save to" once (the unpack goes there).
+2. In Final Cut, drag a packed .dmg onto the panel. The app unpacks it and opens the library in Final Cut.
+   Final Cut may show its own prompts (update library, relink). The panel shows progress.
+3. Or drag a Final Cut library (.fcpbundle) onto the panel. The app opens and starts archiving it.
+4. While an archive runs, the panel shows a small progress bar with the time left.
+5. The panel lists your last 3 archives (Open opens one in Final Cut through the app), and shows a
+   reminder when the newest archive is 14 days old or more, or none was made yet.
+6. Settings has a switch "Open the library in Final Cut after unpacking" (on by default).
+
+TROUBLESHOOTING
+- Extension not in the Window > Extensions list: signing failed or Library Validation is on. Check both targets use the same team,
+  Hardened Runtime is off, and the app is in /Applications. In Terminal you can ask macOS what it registered:
+  pluginkit -m -p com.apple.FinalCut.WorkflowExtension    (read-only, only lists extensions)
+- Signing with a free Apple ID can fail on a Hackintosh. If so, use the fallback below.
+- The panel says nothing happens when you drop: the app must be installed and open once so macOS knows the projectarchiver:// link.
+
+PLAIN-TEXT FALLBACK (no extension needed, no signing beyond the normal app build)
+1. Build the app with build.sh as in the README.
+2. Drag the packed .dmg onto the FCP Archiver window, or onto its Dock icon, or choose it in the Unpack card.
+3. It unpacks into "Save to" and opens the library in Final Cut (switch in Settings).
+If auto-open does nothing: open the unpacked folder, go to the Library folder inside it, and double-click the .fcpbundle.
