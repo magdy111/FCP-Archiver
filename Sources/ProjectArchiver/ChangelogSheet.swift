@@ -14,6 +14,11 @@ struct ChangelogRelease { let version: String; let sections: [ChangelogSection] 
 
 enum ChangelogData {
     static let releases: [ChangelogRelease] = [
+        ChangelogRelease(version: "1.0.1", sections: [
+            ChangelogSection(cat: .added, changes: [
+                ChangelogChange(key: "cl101a", area: .app)
+            ])
+        ]),
         ChangelogRelease(version: "1.0", sections: [
             ChangelogSection(cat: .added, changes: [
                 ChangelogChange(key: "cl05a", area: .app),

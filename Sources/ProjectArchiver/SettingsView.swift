@@ -124,6 +124,10 @@ struct SettingsView: View {
                     }
 
                     SolidCard(dark: isDark) {
+                        SDKCardView(isDark: isDark)
+                    }
+
+                    SolidCard(dark: isDark) {
                         row(tr("diagTitle"), caption: tr("diagSub")) {
                             Button(tr("diagOpen")) { showDiag = true }
                                 .paButton(false)

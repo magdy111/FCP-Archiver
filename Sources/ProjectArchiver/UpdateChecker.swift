@@ -32,7 +32,7 @@ final class UpdateChecker: ObservableObject {
     @Published var state: UpdateState = .idle
 
     static var currentVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1"
     }
 
     // True when tag (like "0.4" or "v0.4") names a version newer than current.

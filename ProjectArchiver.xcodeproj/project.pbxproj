@@ -16,6 +16,7 @@
 		A1B2C3D4E5F60718293A4B01 /* build file app/Graphics */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B02;};
 		A1B2C3D4E5F60718293A4B03 /* build file app/DiagnosticsSheet */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04;};
 		A1B2C3D4E5F60718293A4B13 /* build file app/UIRecorder */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B14;};
+		A1B2C3D4E5F60718293A4B15 /* build file app/SDKCard */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B16;};
 		93B198319EBB74775A353E32 /* build file app/Preflight */ = {isa = PBXBuildFile; fileRef = CC522CD8714FFAA90D219E81;};
 		EC5C19CCFE52AAF495D3909F /* build file app/ExtensionInstall */ = {isa = PBXBuildFile; fileRef = EA38BE64E05FDF368253A256;};
 		DFDB39BBACE02200913F8D0A /* build file app/AboutView */ = {isa = PBXBuildFile; fileRef = E8F49827CAA66338E661F985;};
@@ -60,6 +61,7 @@
 		A1B2C3D4E5F60718293A4B02 /* Graphics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Graphics.swift"; path = "Sources/ProjectArchiver/Graphics.swift"; sourceTree = SOURCE_ROOT;};
 		A1B2C3D4E5F60718293A4B04 /* DiagnosticsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DiagnosticsSheet.swift"; path = "Sources/ProjectArchiver/DiagnosticsSheet.swift"; sourceTree = SOURCE_ROOT;};
 		A1B2C3D4E5F60718293A4B14 /* UIRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UIRecorder.swift"; path = "Sources/ProjectArchiver/UIRecorder.swift"; sourceTree = SOURCE_ROOT;};
+		A1B2C3D4E5F60718293A4B16 /* SDKCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SDKCard.swift"; path = "Sources/ProjectArchiver/SDKCard.swift"; sourceTree = SOURCE_ROOT;};
 		CC522CD8714FFAA90D219E81 /* Preflight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Preflight.swift"; path = "Sources/ProjectArchiver/Preflight.swift"; sourceTree = SOURCE_ROOT;};
 		EA38BE64E05FDF368253A256 /* ExtensionInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ExtensionInstall.swift"; path = "Sources/ProjectArchiver/ExtensionInstall.swift"; sourceTree = SOURCE_ROOT;};
 		E8F49827CAA66338E661F985 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AboutView.swift"; path = "Sources/ProjectArchiver/AboutView.swift"; sourceTree = SOURCE_ROOT;};
@@ -106,6 +108,7 @@
 				A1B2C3D4E5F60718293A4B02,
 				A1B2C3D4E5F60718293A4B04,
 				A1B2C3D4E5F60718293A4B14,
+				A1B2C3D4E5F60718293A4B16,
 				CC522CD8714FFAA90D219E81,
 				EA38BE64E05FDF368253A256,
 				E8F49827CAA66338E661F985,
@@ -204,6 +207,7 @@
 				A1B2C3D4E5F60718293A4B01,
 				A1B2C3D4E5F60718293A4B03,
 				A1B2C3D4E5F60718293A4B13,
+				A1B2C3D4E5F60718293A4B15,
 				93B198319EBB74775A353E32,
 				EC5C19CCFE52AAF495D3909F,
 				DFDB39BBACE02200913F8D0A,
