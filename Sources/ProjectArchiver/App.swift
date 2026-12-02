@@ -10,6 +10,8 @@ final class Shared {
     static var pendingFCP: String? = nil
     static var pendingOpenPath: String? = nil
     static var pendingStart: Bool = false
+    // From the Final Cut panel: "pickArchive", "pickUnpack" or "cancel".
+    static var pendingAction: String? = nil
     static var isRunning: Bool = false
 }
 
@@ -51,11 +53,6 @@ struct ProjectArchiverApp: App {
                 AboutMenuButton()
             }
         }
-
-        Window(Text(tr("aboutTitle")), id: "about") {
-            AboutView()
-        }
-        .windowResizability(.contentSize)
 
         Settings {
             SettingsView(inSheet: false)
@@ -117,14 +114,15 @@ enum Appearance {
     static var pollTimer: Timer?
 
     static func startObserving() {
-        // Backup for missed notifications: check the system mode every 2 seconds
+        // Backup for missed notifications: check the system mode every 5 seconds
         // while the setting is Auto. It only does work when the mode actually changed.
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
             let value = UserDefaults.standard.string(forKey: "appearance") ?? "system"
             if value == "system", systemIsDark() != SystemTheme.shared.dark {
                 Appearance.apply(); DockIcon.update()
             }
         }
+        pollTimer?.tolerance = 2
         themeObserver = DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("AppleInterfaceThemeChangedNotification"),
             object: nil, queue: .main) { _ in
@@ -195,9 +193,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // From the Final Cut panel, for example projectarchiver://unpack?path=/path/to/archive.dmg
             // Hosts: unpack (a packed .dmg), archive (a .fcpbundle to archive), open (an archive folder).
             let comps = URLComponents(url: first, resolvingAgainstBaseURL: false)
+            let host = comps?.host ?? ""
+            if host == "pickArchive" || host == "pickUnpack" || host == "cancel" {
+                Shared.pendingAction = host
+                NotificationCenter.default.post(name: Notification.Name("PALibraryDropped"), object: nil)
+                return
+            }
             guard let path = comps?.queryItems?.first(where: { $0.name == "path" })?.value else { return }
             Shared.pendingFCP = comps?.queryItems?.first(where: { $0.name == "fcp" })?.value
             switch comps?.host ?? "" {
+            case "reveal":
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                return
             case "open":
                 Shared.pendingOpenPath = path
             case "archive":

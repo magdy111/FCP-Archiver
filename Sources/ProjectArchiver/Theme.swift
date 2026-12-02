@@ -109,7 +109,8 @@ struct PaperCard<Content: View>: View {
 }
 
 // The fill behind a card. Simple graphics (default): solid. Otherwise Liquid Glass when
-// it is on and available, else the frosted paper look.
+// it is on and available, else a plain frosted material. Every card uses the same glass
+// as the sidebar, one level across the whole window.
 struct CardFill: View {
     let dark: Bool
     let radius: CGFloat
@@ -120,8 +121,10 @@ struct CardFill: View {
         if simple {
             RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Theme.card(dark))
         } else if glass && GFX.glassAvailable {
+            // System Liquid Glass on macOS 26, the same material the sidebar uses.
             PAGlassBackground(radius: radius, fallback: Theme.card(dark).opacity(0.5))
         } else {
+            // Below macOS 26: frosted material, no drawn grain.
             ZStack {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(.ultraThinMaterial)

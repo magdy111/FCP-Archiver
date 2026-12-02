@@ -8,17 +8,17 @@ WHAT YOU NEED
 Xcode from the App Store. Nothing else.
 
 BUILD (once, about 2 minutes)
-1. Double click the zip. You get a folder: ProjectArchiver
+1. Double click the zip. You get a folder: FCP-Archiver
 2. Open Xcode one time. Wait for "Installing components" to finish. Accept anything it asks.
 3. Open Terminal. (Cmd+Space, type Terminal, Return)
 4. Type:   cd        then one space. Do not press Return yet.
-5. Drag the ProjectArchiver folder from Finder into the Terminal window. Press Return.
+5. Drag the FCP-Archiver folder from Finder into the Terminal window. Press Return.
 6. Type:   bash build.sh        and press Return.
 7. Wait. You will see == 2/7 Compiling, then more lines, then == 6/7 Finished.
-8. A Finder window opens with ProjectArchiver.dmg on your Desktop.
+8. A Finder window opens with FCP-Archiver.dmg on your Desktop.
 
 INSTALL (once)
-9.  Double click ProjectArchiver.dmg.
+9.  Double click FCP-Archiver.dmg.
 10. Drag FCP Archiver onto the Applications folder in that window.
 11. Eject the DMG (small arrow in the Finder sidebar).
 12. Open Applications, double click FCP Archiver.
@@ -38,31 +38,31 @@ Copy the last 20 lines of Terminal and send them to me. That is all I need to fi
 
 الطريقة المختصرة
 
-المطلوب: Xcode من الـ App Store وبس.
+المطلوب: Xcode من App Store فقط.
 
-البناء (مرة واحدة، دقيقتين)
-1. فك ضغط الملف، هتلاقي فولدر ProjectArchiver
-2. افتح Xcode مرة واحدة واستنى لما يخلص، ووافق على أي حاجة يسألها
-3. افتح Terminal (Cmd+Space، اكتب Terminal، Return)
-4. اكتب cd وسيب مسافة، وما تضغطش Return
-5. اسحب فولدر ProjectArchiver من الـ Finder جوه نافذة الـ Terminal، وبعدين Return
+البناء (مرة واحدة، دقيقتان)
+1. فُكّ ضغط الملف، وستجد مجلداً اسمه FCP-Archiver
+2. افتح Xcode مرة واحدة وانتظر حتى ينتهي، ووافق على أي شيء يطلبه
+3. افتح Terminal (Cmd+Space، اكتب Terminal، ثم Return)
+4. اكتب cd واترك مسافة، ولا تضغط Return
+5. اسحب مجلد FCP-Archiver من Finder إلى نافذة Terminal، ثم Return
 6. اكتب bash build.sh واضغط Return
-7. استنى، هتشوف == 2/7 Compiling وبعدها == 6/7 Finished
-8. هيفتح Finder فيه ملف ProjectArchiver.dmg على الـ Desktop
+7. انتظر، سترى == 2/7 Compiling ثم == 6/7 Finished
+8. سيفتح Finder وفيه ملف FCP-Archiver.dmg على سطح المكتب
 
 التثبيت (مرة واحدة)
-9.  افتح الـ DMG بدبل كليك
-10. اسحب FCP Archiver على فولدر Applications
-11. اطلع الـ DMG (السهم الصغير في الشريط الجانبي)
-12. افتح Applications وافتح FCP Archiver
-    لو الماك قال إنه مش عارف يفتحه: اقفل الرسالة، right click على التطبيق، اختار Open، وبعدين Open
+9.  افتح ملف DMG بنقرة مزدوجة
+10. اسحب FCP Archiver إلى مجلد Applications
+11. أخرج DMG (السهم الصغير في الشريط الجانبي)
+12. افتح Applications ثم افتح FCP Archiver
+    إن قال النظام إنه لا يستطيع فتحه: أغلق الرسالة، وانقر بالزر الأيمن على التطبيق، واختر Open، ثم Open
 
 الاستخدام
-13. اسحب مكتبة فاينل كت (.fcpbundle) على المربع المنقّط
-14. اضغط Choose... واختار مكان الحفظ
-15. اضغط Check first، وشوف الحجم والمساحة والميديا الناقصة. ما فيش حاجة اتنسخت لسه
-16. اضغط Start copy واستنى شريط التقدم
-17. لما يقول Archive finished، اضغط Report أو Show in Finder
+13. اسحب مكتبة فاينل كت (.fcpbundle) إلى المربع المنقّط
+14. اضغط Choose... واختر مكان الحفظ
+15. اضغط Check first، وانظر الحجم والمساحة والوسائط الناقصة. لم يُنسخ شيء بعد
+16. اضغط Start copy وانتظر شريط التقدم
+17. عندما يظهر Archive finished، اضغط Report أو Show in Finder
 
-لو وقف بخطأ أحمر
-انسخ آخر 20 سطر من الـ Terminal وابعتهالي، وده كل اللي محتاجه.
+إن توقف بخطأ أحمر
+انسخ آخر 20 سطراً من Terminal وأرسلها إليّ، وهذا كل ما أحتاج إليه.

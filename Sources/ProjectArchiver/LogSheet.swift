@@ -82,7 +82,7 @@ struct LogSheet: View {
 
     // Opens a ready issue draft with the log on the project's GitHub page; the user presses submit himself.
     private func sendErrorLog() {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.4.4"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
         let os = ProcessInfo.processInfo.operatingSystemVersionString
         let title = "FCP Archiver \(version) - error log"
         var body = "Version \(version) - \(outcome) - macOS \(os)\n\n" + trimmed + "\n\n" + tr("reportPasteNote")

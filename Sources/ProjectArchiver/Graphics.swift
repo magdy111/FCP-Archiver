@@ -179,6 +179,7 @@ struct PASidebar: View {
     @Binding var tab: Int
     let dark: Bool
     let onSettings: () -> Void
+    var settingsBadge: Bool = false
     @AppStorage("simpleGraphics") private var simple = true
     @AppStorage("liquidGlass") private var glass = false
 
@@ -190,7 +191,10 @@ struct PASidebar: View {
                 }
             }
             Spacer(minLength: 8)
-            row(icon: "gearshape", title: tr("settingsTitle"), selected: false, action: onSettings)
+            row(icon: "info.circle", title: tr("tabAbout"), selected: tab == 3) {
+                withAnimation(GFX.anim(simple)) { tab = 3 }
+            }
+            row(icon: "gearshape", title: tr("settingsTitle"), selected: false, badge: settingsBadge, action: onSettings)
         }
         .padding(10)
         .frame(width: 170)
@@ -217,7 +221,7 @@ struct PASidebar: View {
         }
     }
 
-    private func row(icon: String, title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+    private func row(icon: String, title: String, selected: Bool, badge: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 9) {
                 Image(systemName: icon)
@@ -229,6 +233,12 @@ struct PASidebar: View {
                     .foregroundColor(Theme.text(dark))
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if badge {
+                    Circle()
+                        .fill(Color.red)
+                        .frame(width: 9, height: 9)
+                        .accessibilityLabel(tr("updBadge"))
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -337,3 +347,5 @@ struct PASegmented<T: Hashable>: View {
         .frame(maxWidth: fill ? .infinity : nil)
     }
 }
+
+

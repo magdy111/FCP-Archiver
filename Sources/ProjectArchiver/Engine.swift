@@ -25,28 +25,52 @@ struct ArchiveConfig {
     var packOne: Bool
     var dryRun: Bool
     var resume: String = ""
+    var name: String = ""
 }
 
 // Runs the bundled bash engine and follows its progress file and log.
-final class Engine: ObservableObject {
-    @Published var state: EngineState = .idle
+final class EngineLive: ObservableObject {
     @Published var done: Int = 0
     @Published var total: Int = 0
-    @Published var logTail: String = ""
     @Published var fullLog: String = ""
+    @Published var etaSeconds: Int? = nil
+    @Published var stage: String = ""
+}
+
+final class Engine: ObservableObject {
+    @Published var state: EngineState = .idle
+    // Fast-changing values live in their own object so only the views that show them redraw.
+    let live = EngineLive()
+    var done: Int { get { live.done } set { if live.done != newValue { live.done = newValue } } }
+    var total: Int { get { live.total } set { if live.total != newValue { live.total = newValue } } }
+    var logTail: String = ""
+    @Published var hasLog: Bool = false
+    var fullLog: String {
+        get { live.fullLog }
+        set {
+            if live.fullLog != newValue { live.fullLog = newValue }
+            let h = !newValue.isEmpty
+            if h != hasLog { hasLog = h }
+        }
+    }
     @Published var outPath: String? = nil
     @Published var lastMessage: String? = nil
     @Published var wasDryRun: Bool = false
     @Published var hadWarnings: Bool = false
     @Published var verifyChecked: Int? = nil
     @Published var verifyBad: Int = 0
-    @Published var etaSeconds: Int? = nil
+    var etaSeconds: Int? { get { live.etaSeconds } set { if live.etaSeconds != newValue { live.etaSeconds = newValue } } }
     @Published var partialPath: String? = nil
+    // Current engine stage from the STAGE= lines in the log: precheck, copy, extras, verify, report, pack. Empty when unknown.
+    var stage: String { get { live.stage } set { if live.stage != newValue { live.stage = newValue } } }
     private var startedAt: Date? = nil
 
     private var process: Process?
+    private var cancelled = false
     private var timer: Timer?
     private var lastStatusKey = ""
+    private var lastLogSig = ""
+    private var lastStatusMessage = ""
     private var logURL: URL?
     private var progressURL: URL?
 
@@ -85,6 +109,7 @@ final class Engine: ObservableObject {
                          "--lang", config.lang,
                          "--progress-file", progress.path]
         if !config.note.isEmpty { arguments.append(contentsOf: ["--note", config.note]) }
+        if !config.name.isEmpty { arguments.append(contentsOf: ["--name", config.name]) }
         if config.dryRun { arguments.append("--dry-run") }
         if config.deep { arguments.append("--deep") }
         if config.encrypt && !config.dryRun { arguments.append("--encrypt") }
@@ -125,6 +150,7 @@ final class Engine: ObservableObject {
         task.executableURL = URL(fileURLWithPath: "/bin/bash")
         task.arguments = [script.path] + arguments
 
+        stage = ""
         var environment = ProcessInfo.processInfo.environment
         environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
         if let password = password {
@@ -150,6 +176,8 @@ final class Engine: ObservableObject {
         lastMessage = nil
         fullLog = ""
         logTail = ""
+        lastLogSig = ""
+        lastStatusMessage = ""
         wasDryRun = dryRun
         hadWarnings = false
         verifyChecked = nil
@@ -249,19 +277,33 @@ final class Engine: ObservableObject {
                 }
             }
         }
-        var statusMessage = ""
+        var statusMessage = lastStatusMessage
         if let log = logURL {
-            let text = Engine.tail(log, bytes: 200_000)
-            // Publish only when the text changed: a Published value announces every
-            // assignment, which re-evaluated the whole window 1-2 times a second.
-            if fullLog != text { fullLog = text }
-            let tail = Engine.lastLines(text, 6)
-            if logTail != tail { logTail = tail }
-            statusMessage = Engine.meaningfulLines(text).last.map { EngineText.localize($0) } ?? ""
-            if partialPath == nil && !wasDryRun {
-                for line in text.split(separator: "\n") where line.hasPrefix("OUT_PARTIAL=") {
-                    partialPath = String(line.dropFirst("OUT_PARTIAL=".count))
-                    break
+            // Read the log only when the file changed (size or modified time).
+            let attrs = try? FileManager.default.attributesOfItem(atPath: log.path)
+            let sig = "\((attrs?[.size] as? NSNumber)?.intValue ?? -1)|\((attrs?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)"
+            if sig != lastLogSig {
+                lastLogSig = sig
+                let text = Engine.tail(log, bytes: 200_000)
+                // Publish only when the text changed: a Published value announces every assignment.
+                if fullLog != text { fullLog = text }
+                let tail = Engine.lastLines(text, 6)
+                if logTail != tail { logTail = tail }
+                statusMessage = Engine.meaningfulLines(text).last.map { EngineText.localize($0) } ?? ""
+                lastStatusMessage = statusMessage
+                var newStage = ""
+                if text.hasPrefix("STAGE=") || text.range(of: "\nSTAGE=", options: .backwards) != nil {
+                    let r = text.range(of: "\nSTAGE=", options: .backwards)
+                    let from = r?.upperBound ?? text.index(text.startIndex, offsetBy: 6)
+                    let rest = text[from...]
+                    let end = rest.firstIndex(of: "\n") ?? rest.endIndex
+                    newStage = String(rest[..<end]).trimmingCharacters(in: .whitespaces)
+                }
+                if stage != newStage { stage = newStage }
+                if partialPath == nil && !wasDryRun, let pr = text.range(of: "OUT_PARTIAL=") {
+                    let rest = text[pr.upperBound...]
+                    let end = rest.firstIndex(of: "\n") ?? rest.endIndex
+                    partialPath = String(rest[..<end])
                 }
             }
         }
@@ -272,6 +314,19 @@ final class Engine: ObservableObject {
             lastStatusKey = key
             Engine.writeStatus(state: "running", done: done, total: total, message: statusMessage)
         }
+    }
+
+    // Stops a running copy or unpack. Copy-only: files already copied stay where they are.
+    func cancel() {
+        guard running, let task = process else { return }
+        cancelled = true
+        let pid = task.processIdentifier
+        let kill = Process()
+        kill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
+        kill.arguments = ["-TERM", "-P", String(pid)]
+        try? kill.run()
+        kill.waitUntilExit()
+        task.terminate()
     }
 
     private func finish(code: Int32) {
@@ -301,7 +356,12 @@ final class Engine: ObservableObject {
         }
         // Exit code 4 means the copy finished but the size check found differences.
         hadWarnings = (code == 4)
-        if code == 0 || code == 4 {
+        let wasCancelled = cancelled
+        cancelled = false
+        if wasCancelled {
+            state = .failed
+            lastMessage = tr("cancelledMsg")
+        } else if code == 0 || code == 4 {
             state = .done
         } else {
             state = .failed
@@ -310,8 +370,8 @@ final class Engine: ObservableObject {
         if state == .done && !wasDryRun, let out = outPath { MenuState.shared.setLast(out) }
         Engine.currentETA = 0
         Engine.writeStatus(state: state == .done ? "done" : "failed", done: done, total: total,
-                           message: lastMessage.map { EngineText.localizeBlock($0) } ?? "")
-        if !wasDryRun {
+                           message: wasCancelled ? tr("cancelledMsg") : (lastMessage.map { EngineText.localizeBlock($0) } ?? ""))
+        if !wasDryRun && !wasCancelled {
             if state == .done {
                 Notifier.post(title: tr(hadWarnings ? "finishedWarn" : "finished"),
                               body: outPath.map { URL(fileURLWithPath: $0).lastPathComponent } ?? "")

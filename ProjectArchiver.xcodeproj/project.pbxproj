@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		ED3779893DEF68ECBC26DA18 /* build file app/RecentArchives */ = {isa = PBXBuildFile; fileRef = 6144F941E197B298726D1DEB;};
+		ED3779893DEF68ECBC26DB01 /* build file app/DmgIcon */ = {isa = PBXBuildFile; fileRef = 6144F941E197B298726DB02;};
+		A1B2C3D4E5F60718293A4B15 /* build file app/SDKCard */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B16;};
 		CE2926F9FB34B1E71586BDBD /* build file app/FinalCutApps */ = {isa = PBXBuildFile; fileRef = FF0A77F91DD0156ABA6C75B5;};
 		DA31ED49C83C230EEFCD1644 /* build file app/UpdateChecker */ = {isa = PBXBuildFile; fileRef = 63A5676D388800D9CF3FA26C;};
 		1A157B9E64AF0F2CA0D90CE9 /* build file app/WhatsNewSheet */ = {isa = PBXBuildFile; fileRef = A53FCA62AFECD314D2963C0B;};
@@ -16,7 +18,6 @@
 		A1B2C3D4E5F60718293A4B01 /* build file app/Graphics */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B02;};
 		A1B2C3D4E5F60718293A4B03 /* build file app/DiagnosticsSheet */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B04;};
 		A1B2C3D4E5F60718293A4B13 /* build file app/UIRecorder */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B14;};
-		A1B2C3D4E5F60718293A4B15 /* build file app/SDKCard */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B16;};
 		93B198319EBB74775A353E32 /* build file app/Preflight */ = {isa = PBXBuildFile; fileRef = CC522CD8714FFAA90D219E81;};
 		EC5C19CCFE52AAF495D3909F /* build file app/ExtensionInstall */ = {isa = PBXBuildFile; fileRef = EA38BE64E05FDF368253A256;};
 		DFDB39BBACE02200913F8D0A /* build file app/AboutView */ = {isa = PBXBuildFile; fileRef = E8F49827CAA66338E661F985;};
@@ -53,6 +54,8 @@
 
 /* Begin PBXFileReference section */
 		6144F941E197B298726D1DEB /* RecentArchives.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecentArchives.swift"; path = "Sources/ProjectArchiver/RecentArchives.swift"; sourceTree = SOURCE_ROOT;};
+		6144F941E197B298726DB02 /* DmgIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DmgIcon.swift"; path = "Sources/ProjectArchiver/DmgIcon.swift"; sourceTree = SOURCE_ROOT;};
+		A1B2C3D4E5F60718293A4B16 /* SDKCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SDKCard.swift"; path = "Sources/ProjectArchiver/SDKCard.swift"; sourceTree = SOURCE_ROOT;};
 		FF0A77F91DD0156ABA6C75B5 /* FinalCutApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FinalCutApps.swift"; path = "Sources/ProjectArchiver/FinalCutApps.swift"; sourceTree = SOURCE_ROOT;};
 		63A5676D388800D9CF3FA26C /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UpdateChecker.swift"; path = "Sources/ProjectArchiver/UpdateChecker.swift"; sourceTree = SOURCE_ROOT;};
 		A53FCA62AFECD314D2963C0B /* WhatsNewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WhatsNewSheet.swift"; path = "Sources/ProjectArchiver/WhatsNewSheet.swift"; sourceTree = SOURCE_ROOT;};
@@ -61,7 +64,6 @@
 		A1B2C3D4E5F60718293A4B02 /* Graphics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Graphics.swift"; path = "Sources/ProjectArchiver/Graphics.swift"; sourceTree = SOURCE_ROOT;};
 		A1B2C3D4E5F60718293A4B04 /* DiagnosticsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DiagnosticsSheet.swift"; path = "Sources/ProjectArchiver/DiagnosticsSheet.swift"; sourceTree = SOURCE_ROOT;};
 		A1B2C3D4E5F60718293A4B14 /* UIRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UIRecorder.swift"; path = "Sources/ProjectArchiver/UIRecorder.swift"; sourceTree = SOURCE_ROOT;};
-		A1B2C3D4E5F60718293A4B16 /* SDKCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SDKCard.swift"; path = "Sources/ProjectArchiver/SDKCard.swift"; sourceTree = SOURCE_ROOT;};
 		CC522CD8714FFAA90D219E81 /* Preflight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Preflight.swift"; path = "Sources/ProjectArchiver/Preflight.swift"; sourceTree = SOURCE_ROOT;};
 		EA38BE64E05FDF368253A256 /* ExtensionInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ExtensionInstall.swift"; path = "Sources/ProjectArchiver/ExtensionInstall.swift"; sourceTree = SOURCE_ROOT;};
 		E8F49827CAA66338E661F985 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AboutView.swift"; path = "Sources/ProjectArchiver/AboutView.swift"; sourceTree = SOURCE_ROOT;};
@@ -100,6 +102,8 @@
 /* Begin PBXGroup section */
 		E1816A861EEBF375A1AC7624 /* App sources */ = {isa = PBXGroup; children = (
 				6144F941E197B298726D1DEB,
+				6144F941E197B298726DB02,
+				A1B2C3D4E5F60718293A4B16,
 				FF0A77F91DD0156ABA6C75B5,
 				63A5676D388800D9CF3FA26C,
 				A53FCA62AFECD314D2963C0B,
@@ -108,7 +112,6 @@
 				A1B2C3D4E5F60718293A4B02,
 				A1B2C3D4E5F60718293A4B04,
 				A1B2C3D4E5F60718293A4B14,
-				A1B2C3D4E5F60718293A4B16,
 				CC522CD8714FFAA90D219E81,
 				EA38BE64E05FDF368253A256,
 				E8F49827CAA66338E661F985,
@@ -199,6 +202,8 @@
 /* Begin PBXSourcesBuildPhase section */
 		4821909E9BF9E73E471FEA84 /* app:sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
 				ED3779893DEF68ECBC26DA18,
+				ED3779893DEF68ECBC26DB01,
+				A1B2C3D4E5F60718293A4B15,
 				CE2926F9FB34B1E71586BDBD,
 				DA31ED49C83C230EEFCD1644,
 				1A157B9E64AF0F2CA0D90CE9,
@@ -207,7 +212,6 @@
 				A1B2C3D4E5F60718293A4B01,
 				A1B2C3D4E5F60718293A4B03,
 				A1B2C3D4E5F60718293A4B13,
-				A1B2C3D4E5F60718293A4B15,
 				93B198319EBB74775A353E32,
 				EC5C19CCFE52AAF495D3909F,
 				DFDB39BBACE02200913F8D0A,
@@ -262,8 +266,8 @@
 				CODE_SIGN_IDENTITY = "-";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
-				CURRENT_PROJECT_VERSION = 9;
-				MARKETING_VERSION = 0.5;
+				CURRENT_PROJECT_VERSION = 13;
+				MARKETING_VERSION = 1.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_NAME = ProjectArchiver;
 				PRODUCT_BUNDLE_IDENTIFIER = local.projectarchiver;
@@ -280,8 +284,8 @@
 				CODE_SIGN_IDENTITY = "-";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
-				CURRENT_PROJECT_VERSION = 9;
-				MARKETING_VERSION = 0.5;
+				CURRENT_PROJECT_VERSION = 13;
+				MARKETING_VERSION = 1.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_NAME = ProjectArchiver;
 				PRODUCT_BUNDLE_IDENTIFIER = local.projectarchiver;
@@ -298,8 +302,8 @@
 				CODE_SIGN_IDENTITY = "-";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
-				CURRENT_PROJECT_VERSION = 9;
-				MARKETING_VERSION = 0.5;
+				CURRENT_PROJECT_VERSION = 13;
+				MARKETING_VERSION = 1.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_NAME = ProjectArchiverPanel;
 				PRODUCT_BUNDLE_IDENTIFIER = local.projectarchiver.panel;
@@ -333,8 +337,8 @@
 				CODE_SIGN_IDENTITY = "-";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = NO;
-				CURRENT_PROJECT_VERSION = 9;
-				MARKETING_VERSION = 0.5;
+				CURRENT_PROJECT_VERSION = 13;
+				MARKETING_VERSION = 1.1;
 				GENERATE_INFOPLIST_FILE = NO;
 				PRODUCT_NAME = ProjectArchiverPanel;
 				PRODUCT_BUNDLE_IDENTIFIER = local.projectarchiver.panel;

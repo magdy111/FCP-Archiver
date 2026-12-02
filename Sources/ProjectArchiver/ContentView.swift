@@ -31,11 +31,12 @@ struct ContentView: View {
     @State private var olderBest = ""
     @State private var olderBestLabel = ""
     @State private var archiveInfo = ""
+    @State private var archiveName = ""
 
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var theme = SystemTheme.shared
-    @ObservedObject private var recorder = UIRecorder.shared
     @StateObject private var engine = Engine()
+    @ObservedObject private var updater = UpdateChecker.shared
     @StateObject private var pre = Preflight()
     @StateObject private var recents = RecentArchives.shared
     @State private var tab = 0
@@ -100,7 +101,9 @@ struct ContentView: View {
             GridBackground(dark: isDark).ignoresSafeArea()
 
             HStack(spacing: 0) {
-                PASidebar(tab: $tab, dark: isDark, onSettings: { setSettings(true) })
+                PASidebar(tab: $tab, dark: isDark, onSettings: { setSettings(true) }, settingsBadge: updater.hasUpdate)
+                    .id("side-" + lang)
+                    .transition(.opacity)
 
                 ScrollView {
                     VStack(spacing: 16) {
@@ -109,6 +112,8 @@ struct ContentView: View {
                             .id(tab)
                             .transition(tabTransition)
                     }
+                    .id("page-" + lang)
+                    .transition(.opacity)
                     .padding(.horizontal, 26)
                     .padding(.top, 18)
                     .padding(.bottom, 26)
@@ -137,7 +142,8 @@ struct ContentView: View {
         }
         .frame(minWidth: 940, minHeight: 700)
         .tint(Theme.accent)
-        .animation(GFX.anim(simpleGraphics), value: isDark)
+        .animation(.easeInOut(duration: 0.3), value: isDark)
+        .animation(.easeInOut(duration: 0.25), value: lang)
         .onDrop(of: [UTType.fileURL.identifier], isTargeted: nil) { providers in
             handleDrop(providers)
         }
@@ -147,12 +153,15 @@ struct ContentView: View {
         .onChange(of: appearance) { _ in Appearance.apply() }
         .onChange(of: lang) { _ in Engine.syncLanguage() }
         .onChange(of: tab) { newTab in
-            let names = [0: "archive", 1: "recent", 2: "unpack"]
+            let names = [0: "archive", 1: "recent", 2: "unpack", 3: "about"]
             let name = names[newTab] ?? "?"
             UIRecorder.log("tab: " + UIRecorder.currentTab + " -> " + name, code: "TAB")
             UIRecorder.currentTab = name
         }
         .onChange(of: showSettings) { v in UIRecorder.log("settings " + (v ? "opened" : "closed"), code: "SHEET") }
+        .onReceive(NotificationCenter.default.publisher(for: .paAboutPage)) { _ in
+            withAnimation(GFX.anim(simpleGraphics)) { tab = 3 }
+        }
         .onChange(of: showReport) { v in UIRecorder.log("report sheet " + (v ? "opened" : "closed"), code: "SHEET") }
         .onChange(of: showLog) { v in UIRecorder.log("log sheet " + (v ? "opened" : "closed"), code: "SHEET") }
         .onChange(of: showWhatsNew) { v in UIRecorder.log("what's new " + (v ? "opened" : "closed"), code: "SHEET") }
@@ -161,13 +170,10 @@ struct ContentView: View {
             if v { UIRecorder.problem("W-ALERT", "an alert was shown to the user") }
         }
         .sheet(isPresented: $showReport) {
-            ReportSheet(text: engine.fullLog, isDark: isDark, rtl: rtl)
+            reportSheetView
         }
         .sheet(isPresented: $showLog) {
-            LogSheet(fullLog: engine.fullLog,
-                     outcome: logOutcome,
-                     isDark: isDark,
-                     rtl: rtl)
+            logSheetView
         }
         .alert(tr("notice"), isPresented: $showAlert) {
             Button("OK") { }
@@ -215,6 +221,7 @@ struct ContentView: View {
             fcpApps = FinalCutApps.installed()
             DiagLog.add("launched · v" + UpdateChecker.currentVersion + " · macOS " + ProcessInfo.processInfo.operatingSystemVersionString)
             Engine.syncLanguage()
+            updater.autoCheckIfDue()
             if ExtensionInstaller.hasAppex {
                 if !extStepSeen {
                     showExtStep = true
@@ -228,6 +235,9 @@ struct ContentView: View {
             consumePending()
             if !showExtStep { maybeShowWhatsNew() }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            updater.autoCheckIfDue()
+        }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("PALibraryDropped"))) { _ in
             consumePending()
         }
@@ -235,21 +245,30 @@ struct ContentView: View {
             if newValue == .done && !engine.wasDryRun && !lastRunUnpack { clearResume() }
             if newValue == .failed { UIRecorder.problem("E-RUN-FAIL", "a run failed" + (engine.wasDryRun ? " (check only)" : ""), error: true) }
             if newValue == .done || newValue == .failed { DiagLog.add("run " + (newValue == .done ? "finished" : "failed") + (engine.wasDryRun ? " (check only)" : "")) }
-            if newValue == .done && !engine.wasDryRun && !lastRunUnpack, let out = engine.outPath {
-                let lib = (library as NSString).lastPathComponent
-                let name = lib.hasSuffix(".fcpbundle") ? String(lib.dropLast(10)) : lib
-                recents.add(RecentItem(path: out, name: name.isEmpty ? (out as NSString).lastPathComponent : name,
-                                       date: Date(), sizeKB: pre.ready ? pre.sizeKB : 0,
-                                       fcp: FinalCutApps.archiveVersion(outFolder: out) ?? "",
-                                       verifiedOK: engine.verifyBad == 0 && !engine.hadWarnings,
-                                       badFiles: engine.verifyBad))
-            }
+            if newValue == .done { recordFinishedArchive() }
             if newValue == .done && pendingOpen {
                 pendingOpen = false
                 if let out = engine.outPath {
                     openLibrary(out)
                 }
             }
+        }
+    }
+
+    private func recordFinishedArchive() {
+        guard !engine.wasDryRun, !lastRunUnpack, let out = engine.outPath else { return }
+        let lib: String = (library as NSString).lastPathComponent
+        let libName: String = lib.hasSuffix(".fcpbundle") ? String(lib.dropLast(10)) : lib
+        let typed: String = archiveName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name: String = typed.isEmpty ? libName : typed
+        let shown: String = name.isEmpty ? (out as NSString).lastPathComponent : name
+        let fcpVersion: String = FinalCutApps.archiveVersion(outFolder: out) ?? ""
+        let sizeKB = pre.ready ? pre.sizeKB : 0
+        let ok: Bool = engine.verifyBad == 0 && !engine.hadWarnings
+        recents.add(RecentItem(path: out, name: shown, date: Date(), sizeKB: sizeKB,
+                               fcp: fcpVersion, verifiedOK: ok, badFiles: engine.verifyBad))
+        if out.lowercased().hasSuffix(".dmg") {
+            DmgIcon.apply(library: library, dmg: out, name: name, date: Date())
         }
     }
 
@@ -275,7 +294,9 @@ struct ContentView: View {
                 dropCard
                 saveCard
                 if !library.isEmpty && !dest.isEmpty { preflightCard }
+                nameCard
                 noteCard
+                optionsCard
                 if encrypt { passwordCard }
                 if showProgress { progressCard }
                 buttons
@@ -286,6 +307,8 @@ struct ContentView: View {
                 if showProgress { progressCard }
                 linkRow
             }
+        } else if tab == 3 {
+            AboutView()
         } else {
             VStack(spacing: 16) {
                 recentList
@@ -325,15 +348,7 @@ struct ContentView: View {
 
             Spacer(minLength: 8)
 
-            if recorder.recording {
-                HStack(spacing: 5) {
-                    Circle().fill(Color.red).frame(width: 8, height: 8)
-                    Text(tr("recOn"))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.subtext(isDark))
-                }
-                .help(tr("recOnHelp"))
-            }
+            RecordingBadge(isDark: isDark)
         }
     }
 
@@ -401,6 +416,71 @@ struct ContentView: View {
         }
     }
 
+    private var nameCard: some View {
+        PaperCard(dark: isDark, padding: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("nameLabel"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.text(isDark))
+                TextField(defaultArchiveName.isEmpty ? tr("namePlaceholder") : defaultArchiveName, text: $archiveName)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13))
+                    .disabled(engine.running)
+                Text(tr("nameHint"))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.subtext(isDark))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // The archive options, moved here from Settings.
+    private func optionRow(_ label: String, _ caption: String, _ isOn: Binding<Bool>) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.text(isDark))
+                Text(caption)
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.subtext(isDark))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            PaperToggle(isOn: isOn)
+        }
+    }
+
+    private var optionsCard: some View {
+        PaperCard(dark: isDark, padding: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(tr("optionsTitle"))
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(Theme.text(isDark))
+                    .padding(.bottom, 6)
+                optionRow(tr("customFonts"), tr("capCustomFonts"), $inclFonts)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                optionRow(tr("motionTemplates"), tr("capMotionTemplates"), $inclTemplates)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                optionRow(tr("usedOnly"), tr("capUsedOnly"), $usedOnly)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                optionRow(tr("deepCheck"), tr("capDeepCheck"), $deepCheck)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                optionRow(tr("packOne"), tr("capPackOne"), $packOne)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                optionRow(tr("encrypt"), tr("capEncrypt"), $encrypt)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .disabled(engine.running)
+        }
+    }
+
+    // The library name without .fcpbundle, shown as the placeholder of the name field.
+    private var defaultArchiveName: String {
+        let lib = (library as NSString).lastPathComponent
+        return lib.hasSuffix(".fcpbundle") ? String(lib.dropLast(10)) : lib
+    }
+
     private var noteCard: some View {
         PaperCard(dark: isDark, padding: 12) {
             TextField(tr("notePlaceholder"), text: $note)
@@ -427,7 +507,42 @@ struct ContentView: View {
         }
     }
 
+    // The steps of a running archive. The stage comes from the STAGE= lines the engine prints.
+    private var stepList: some View {
+        var steps = ["precheck", "copy", "extras", "verify", "report"]
+        if packOne || encrypt { steps.append("pack") }
+        let current = steps.firstIndex(of: engine.stage) ?? 0
+        return VStack(alignment: .leading, spacing: 5) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, key in
+                HStack(spacing: 8) {
+                    Image(systemName: index < current ? "checkmark.circle.fill" : (index == current ? "circle.inset.filled" : "circle"))
+                        .font(.system(size: 12))
+                        .foregroundColor(index < current ? Color.green : (index == current ? Theme.accent : Theme.subtext(isDark)))
+                    Text(tr("st_" + key))
+                        .font(.system(size: 12, weight: index == current ? .semibold : .regular))
+                        .foregroundColor(index == current ? Theme.text(isDark) : Theme.subtext(isDark))
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.top, 2)
+    }
+
+    private var reportSheetView: some View {
+        LiveObserver(live: engine.live) { ReportSheet(text: engine.fullLog, isDark: isDark, rtl: rtl) }
+    }
+
+    private var logSheetView: some View {
+        LiveObserver(live: engine.live) {
+            LogSheet(fullLog: engine.fullLog, outcome: logOutcome, isDark: isDark, rtl: rtl)
+        }
+    }
+
     private var progressCard: some View {
+        LiveObserver(live: engine.live) { progressCardBody }
+    }
+
+    private var progressCardBody: some View {
         PaperCard(dark: isDark) {
             VStack(alignment: .leading, spacing: 9) {
                 HStack {
@@ -446,6 +561,10 @@ struct ContentView: View {
                         Text("\(engine.done) / \(engine.total)")
                             .font(.system(size: 12).monospacedDigit())
                             .foregroundColor(Theme.subtext(isDark))
+                        Text("\(Int((engine.fraction * 100).rounded()))%")
+                            .font(.system(size: 17, weight: .bold).monospacedDigit())
+                            .foregroundColor(Theme.accent)
+                            .environment(\.layoutDirection, .leftToRight)
                     }
                 }
 
@@ -457,6 +576,10 @@ struct ContentView: View {
                     ProgressView(value: engine.fraction)
                         .progressViewStyle(.linear)
                         .tint(engine.state == .failed ? Color(red: 0.92, green: 0.45, blue: 0.40) : Theme.accent)
+                }
+
+                if engine.running && !engine.wasDryRun && !engine.stage.isEmpty && tab == 0 {
+                    stepList
                 }
 
                 if let checked = engine.verifyChecked, checked > 0 || engine.verifyBad > 0, !engine.wasDryRun, !engine.running {
@@ -760,11 +883,11 @@ struct ContentView: View {
     @ViewBuilder private var links: some View {
         Button(tr("report")) { showReport = true }
             .buttonStyle(.link)
-            .disabled(engine.fullLog.isEmpty)
+            .disabled(!engine.hasLog)
 
         Button(tr("log")) { showLog = true }
             .buttonStyle(.link)
-            .disabled(engine.fullLog.isEmpty)
+            .disabled(!engine.hasLog)
 
         if let out = engine.outPath {
             Button(tr("showInFinder")) { Engine.reveal(out) }
@@ -797,6 +920,22 @@ struct ContentView: View {
 
     // Requests that came from the Final Cut panel or the Dock icon.
     private func consumePending() {
+        if let action = Shared.pendingAction {
+            Shared.pendingAction = nil
+            switch action {
+            case "cancel":
+                engine.cancel()
+            case "pickArchive":
+                tab = 0
+                NSApp.activate(ignoringOtherApps: true)
+                DispatchQueue.main.async { pickLibrary() }
+            default:
+                tab = 2
+                NSApp.activate(ignoringOtherApps: true)
+                DispatchQueue.main.async { if let path = Pickers.image() { unpackImage = path } }
+            }
+            return
+        }
         if let path = Shared.pendingOpenPath {
             Shared.pendingOpenPath = nil
             fcpOverride = Shared.pendingFCP
@@ -878,7 +1017,8 @@ struct ContentView: View {
                                    usedOnly: usedOnly,
                                    packOne: packOne,
                                    dryRun: dry,
-                                   resume: resume)
+                                   resume: resume,
+                                   name: archiveName.trimmingCharacters(in: .whitespacesAndNewlines))
         engine.start(config)
     }
 
@@ -927,3 +1067,32 @@ struct ContentView: View {
         showAlert = true
     }
 }
+
+
+// The red "recording" dot. It watches the recorder itself, so the recorder's counters
+// do not redraw the whole window.
+struct RecordingBadge: View {
+    @ObservedObject private var recorder = UIRecorder.shared
+    @AppStorage("lang") private var lang = "en"
+    let isDark: Bool
+    var body: some View {
+        if recorder.recording {
+            HStack(spacing: 5) {
+                Circle().fill(Color.red).frame(width: 8, height: 8)
+                Text(tr("recOn"))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Theme.subtext(isDark))
+            }
+            .help(tr("recOnHelp"))
+        }
+    }
+}
+
+// Re-evaluates its content only when the live engine values change, so the rest of the
+// window is not redrawn on every progress tick.
+struct LiveObserver<Content: View>: View {
+    @ObservedObject var live: EngineLive
+    let content: () -> Content
+    var body: some View { content() }
+}
+

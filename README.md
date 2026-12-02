@@ -5,16 +5,15 @@
 A small Mac app that copies a whole Final Cut Pro library, with all its media, into one folder you can
 keep on another drive. It only copies. It never changes or deletes the original.
 
-**Current version: 1.0.** Made by [Magdy Matbooly](https://github.com/magdy111). Needs macOS 26 for the Liquid Glass look (the app also runs in Simple mode on older macOS). Download size about 3 MB.
+**Current version: 1.1.** Made by [Magdy Matbooly](https://github.com/magdy111). Needs macOS 26 for the Liquid Glass look (the app also runs in Simple mode on older macOS). Download size about 3 MB.
 
-**What it looks like (1.0).** These are rendered mockups, not screenshots of the running app: English layout shown (in Arabic the sidebar moves to the right). Liquid Glass is the default on macOS 26: a floating glass sidebar, glass cards and system controls. The real app can differ in small details, and on older macOS it uses the Simple look (solid cards).
+**What it looks like (1.1).** These are rendered mockups, not screenshots of the running app: English layout shown (in Arabic the sidebar moves to the right). Liquid Glass is the default on macOS 26: a floating glass sidebar, glass cards and system controls. The real app can differ in small details, and on older macOS it uses the Simple look (solid cards).
 
-![FCP Archiver 1.0 mockup, light](docs/ui-mockup-light.png)
-![FCP Archiver 1.0 mockup, dark](docs/ui-mockup-dark.png)
+![FCP Archiver 1.1 mockup, light](docs/ui-mockup-light.png)
+![FCP Archiver 1.1 mockup, dark](docs/ui-mockup-dark.png)
 
 **Easiest install:** open the latest Release on GitHub (Releases page of this repo), download
-`ProjectArchiver-<version>.zip` (the ready app, built automatically by GitHub), unzip it and move
-`ProjectArchiver.app` to Applications. First launch: right click the app, choose Open, then Open again.
+`FCP-Archiver-<version>.dmg` (the ready app, built automatically by GitHub), open it and drag `FCP Archiver` onto the Applications folder in that window. First launch: right click the app, choose Open, then Open again.
 Later versions install over the old one from inside the app (see "Updates" below).
 
 **Build it yourself:** the rest of this README is written for a first time Xcode user. Read section 1,
@@ -31,11 +30,11 @@ English and Arabic.
 
 ## 2. Build the app (once)
 
-1. Double click the zip to unzip it. You get a folder called `ProjectArchiver`.
+1. Double click the zip to unzip it. You get a folder called `FCP-Archiver`.
 2. Open Xcode one time. Wait until it finishes "Installing components".
    If a window asks you to accept a licence or install extra tools, accept it.
 3. Open Terminal (press Cmd+Space, type `Terminal`, press Return).
-4. Type `cd` then one space, then drag the `ProjectArchiver` folder from Finder into the Terminal
+4. Type `cd` then one space, then drag the `FCP-Archiver` folder from Finder into the Terminal
    window. Press Return. (This just moves Terminal into that folder.)
 5. Type this and press Return:
 
@@ -45,13 +44,13 @@ English and Arabic.
 
 6. Wait. The first build takes a minute or two. You will see `== 2/7 Compiling`, then more lines.
 7. When it ends you will see `== 6/7 Finished` and a Finder window opens showing
-   `ProjectArchiver.dmg` on your Desktop.
+   `FCP-Archiver.dmg` on your Desktop.
 
 If you see red error text instead, go to section 7 and send me the last 20 lines.
 
 ## 3. Install the app
 
-1. Double click `ProjectArchiver.dmg` on your Desktop.
+1. Double click `FCP-Archiver.dmg` on your Desktop.
 2. A window opens with `FCP Archiver` on the left and an `Applications` folder on the right.
 3. Drag `FCP Archiver` onto `Applications`.
 4. Eject the DMG: click the small eject arrow next to its name in the Finder sidebar.
@@ -79,16 +78,21 @@ The window has three tabs at the top: **Archive** (the steps above), **Unpack** 
 `.dmg` archive into a new folder) and **Recent archives**. The gear button (top right) opens the settings: language (EN/AR), appearance (Auto/Light/Dark),
 save location, and what to include. `Cmd+,` opens the same settings.
 
-The About window (app menu > About FCP Archiver, or the About button at the bottom of settings)
-shows the version, a Report a problem button (opens a ready issue draft on the project's GitHub
-page with the recent error log, the full log is copied so you can paste it, you press submit), the
-credits and licenses, and the usage terms.
+The About page (the info row in the sidebar, or app menu > About FCP Archiver) has three sections:
+the app (version, What's new, and a Report a problem button that opens a ready report draft with the
+recent error log - the full log is copied so you can paste it, you press send), the developer, and the
+licenses (the bundled font and its license). The report draft opens an issue on the project's GitHub page. The usage terms line is a draft marked as such inside the app; confirm or
+change it and I will update it.
 
 ### Updates and changelog
 
-Settings has an **Updates** card. **Check** asks the GitHub repo for a newer release. When a newer
-version exists the card shows its version, download size and changes first,
-and downloads only after you press Download. The new version installs over the old one. The
+Settings has an **Updates** card. The app also checks by itself at launch and about once a day, with a
+very small request (a switch in the card turns this off). **Check** asks the public GitHub repo
+manually. No token or setup is needed. When a newer version exists a red dot shows on the Settings button in the
+sidebar, and the card shows the version, the download size and a What's new button first. With "Download
+updates automatically" on (the default) the zip downloads by itself; a downloaded update then waits for
+**Install now** and never installs on its own, unless "Install automatically after download" is on (the
+default is off). The new version installs over the old one. The
 **Changelog** sits in the same card (collapsed until you tap it; last two versions, then
 "Show all versions"), in the app language, grouped New, Improved, Fixed, each line tagged App,
 Extension or System.
@@ -96,7 +100,10 @@ Extension or System.
 ### Final Cut panel
 
 The app includes a Final Cut Pro extension panel (Window > Extensions in Final Cut). It shows the
-archive progress and follows the app language. Version 1.0 changes the panel's Info.plist to the keys Apple documents for
+archive progress and follows the app language. Version 0.6 makes the panel richer: a status chip, a
+bigger drop zone, Archive, Unpack and Cancel buttons, and recent archives with sizes and Open buttons.
+Known issue under investigation: on one Hackintosh
+the panel opens blank. Version 0.5 changes the panel's Info.plist to the keys Apple documents for
 workflow extensions; this is untested on a Mac. To check the panel, turn on the **UI recorder** in
 Settings > Diagnostics, open the panel in Final Cut, stop the recorder and copy or save the text: it
 lists whether the panel is registered and running and its lines from the macOS log. Or in Terminal:
@@ -107,7 +114,9 @@ lists whether the panel is registered and running and its lines from the macOS l
 Settings > Performance and graphics is one choice: **Liquid Glass** (default on macOS 26: system
 sidebar, toolbar-style header, glass cards and system controls, with their animations) or **Simple**
 (default on older macOS: solid cards, our own buttons and switches, only a short fade). If anything is
-slow or blank, choose Simple. The font is always the system font and the accent is always Final Cut purple.
+slow or blank, choose Simple. Every card and frame uses the same Liquid Glass as the sidebar,
+one material at one level. The Finder icon of a packed .dmg can be chosen in Settings (a fixed icon, a project frame,
+or a frame with the archive name and date). The font is always the system font and the accent is always Final Cut purple.
 
 The **UI recorder** (Settings > Diagnostics) is off by default and off again every time the app starts.
 Start it, reproduce the problem, stop it, then Copy or Save file. It records setting changes (old to
@@ -126,8 +135,7 @@ Settings you can turn on:
   that the library refers to, instead of the whole folder. On by default. If nothing can be detected it
   copies everything, and `manifest.txt` says so. Built-in Final Cut items are never copied (they ship with Final Cut).
   Plug-ins (FxPlug) cannot be copied; `manifest.txt` lists the ones the project uses so you can install them again.
-- **Log** button - shows the last lines of the log with your home folder hidden. "Send error log"
-  opens a ready issue draft on the project's GitHub page with the same log; you press submit yourself.
+- **Log** button - shows the last lines of the log with your home folder hidden. "Send error log" opens a ready issue draft on the project's GitHub page with the same log.
   Nothing is sent by the app.
 - **Deep check** - also compares file contents, not only sizes. Slower. Off by default.
 - **Encrypt the archive** - makes one encrypted `.dmg` instead of a folder. You type a password in
@@ -210,39 +218,40 @@ security settings.
 - Encryption uses `hdiutil`, which only exists on macOS. It has not been tested here.
 - The archive is about the size of the media in the library, plus fonts and templates. The check
   shows the real number before anything is copied.
-- From 1.0 the app uses the system font. The Playpen Sans Arabic font file (SIL Open Font License) is
+- From 0.5 the app uses the system font. The Playpen Sans Arabic font file (SIL Open Font License) is
   still inside the app's Resources folder with its licence text, but the app no longer shows it.
 
 ---
 
 ## عربي (مختصر)
 
-التطبيق بينسخ مكتبة Final Cut كلها مع الميديا بتاعتها في فولدر واحد تحفظه في أي مكان. بينسخ بس،
-وعمره ما بيغيّر أو يمسح الأصل.
+يُنسخ التطبيق مكتبة Final Cut كاملة مع وسائطها في مجلد واحد تحفظه في أي مكان. ينسخ فقط،
+ولا يغيّر الأصل ولا يحذفه أبداً.
 
 **البناء مرة واحدة:**
-1. فك ضغط الملف. هتلاقي فولدر اسمه `ProjectArchiver`.
-2. افتح Xcode مرة واحدة واستنى لما يخلص التحميل، ووافق على الرخصة لو سألك.
-3. افتح Terminal، اكتب `cd` وسيب مسافة، واسحب فولدر `ProjectArchiver` من الـ Finder جوه نافذة
-   الـ Terminal، وبعدين Return.
-4. اكتب `bash build.sh` واضغط Return. استنى دقيقة أو دقيقتين.
-5. في الآخر هتلاقي ملف `ProjectArchiver.dmg` على الـ Desktop.
+1. فُكّ ضغط الملف، وستجد مجلداً اسمه `FCP-Archiver`.
+2. افتح Xcode مرة واحدة وانتظر حتى ينتهي التحميل، ووافق على الرخصة إن طُلب منك ذلك.
+3. افتح Terminal، واكتب `cd` واترك مسافة، ثم اسحب مجلد `FCP-Archiver` من Finder إلى نافذة
+   Terminal، ثم اضغط Return.
+4. اكتب `bash build.sh` واضغط Return. انتظر دقيقة أو دقيقتين.
+5. في النهاية ستجد ملف `FCP-Archiver.dmg` على سطح المكتب.
 
-**التثبيت:** افتح الـ DMG، واسحب `FCP Archiver` على فولدر Applications.
-أول مرة لو ماك قال إنه مش عارف يفتحه، اعمل right click على التطبيق واختار Open.
+**التثبيت:** افتح ملف DMG، واسحب `FCP Archiver` إلى مجلد Applications.
+عند أول تشغيل، إن قال النظام إنه لا يستطيع فتح التطبيق، فانقر بالزر الأيمن على التطبيق واختر Open.
 
-**الاستخدام:** اسحب ملف المكتبة `.fcpbundle` على المربع المنقّط، اختار مكان الحفظ، اكتب ملاحظة لو
-عايز، اضغط **افحص الأول** عشان تشوف الحجم والمساحة والميديا الناقصة، وبعدين **ابدأ النسخ**.
+**الاستخدام:** اسحب ملف المكتبة `.fcpbundle` إلى المربع المنقّط، واختر مكان الحفظ، واكتب ملاحظة إن شئت،
+ثم اضغط **افحص أولاً** لترى الحجم والمساحة والوسائط الناقصة، ثم **ابدأ النسخ**.
 
-**الأمان:** بيقرأ الأصل بس. مش بينقل ومش بيغيّر ومش بيمسح. بيتأكد من المساحة قبل النسخ، وبيقارن
+**الأمان:** يقرأ الأصل فقط. لا ينقل ولا يغيّر ولا يحذف. يتأكد من المساحة قبل النسخ، ويقارن
 أحجام الملفات بعد النسخ.
 
-**ملاحظة مهمة:** المشروع ده ما اتجربش على ماك حقيقي ولا على مكتبة Final Cut حقيقية. لو ظهر خطأ
-أحمر في الـ Terminal، ابعتلي آخر 20 سطر وأنا أصلحه.
+**ملاحظة مهمة:** لم يُجرَّب هذا المشروع على جهاز Mac حقيقي ولا على مكتبة Final Cut حقيقية. إذا ظهر خطأ
+أحمر في Terminal فأرسل لي آخر 20 سطراً وسأصلحه.
 
 ## Pack into one file (.dmg) and Unpack
 - Settings has "Pack into one file (.dmg)". It makes an uncompressed read-only .dmg (video barely compresses), verifies it, and only then removes the plain archive folder it just made. Your originals are never touched.
 - The Unpack card restores a packed archive into a new folder (read-only mount, copy out, detach). Optional password for encrypted images.
+- Nothing here is tested on macOS. Compile errors or hdiutil differences are possible.
 
 ## Language
 The app language setting (EN/AR) switches the whole UI and the report/log shown in the app. The archive files (manifest, HOW_TO_RESTORE) are not switched.
@@ -252,6 +261,40 @@ The Changelog (inside the Updates card in Settings, collapsed until tapped) list
 ## Changelog
 
 Labels: 🟢 New, 🔵 Improved, 🟠 Fixed. Tags: 🟣 App, 🔷 Extension (the Final Cut panel), 🟡 System.
+
+### 1.1
+🟢 New:
+- 🟡 (System) The download is now also a DMG that installs the app: open `FCP-Archiver-1.1.dmg` and drag FCP Archiver onto the Applications folder in that window. The zip stays for in-app updates.
+- 🔷 (Extension) A richer Final Cut panel: header with the app icon and a status chip (Ready or Archiving), a bigger drop zone, glass-style cards, and Last archives as rows with an icon, date and Open button.
+- 🔷 (Extension) Two buttons on the panel, Archive library and Unpack DMG. They open the app and its file chooser.
+- 🔷 (Extension) A Cancel button on the panel: it stops a running copy or unpack. Files already copied stay in place.
+- 🟣 (App) Name your archive before archiving: the name becomes the folder and the .dmg file name. Empty keeps the library name.
+- 🟣 (App) A packed .dmg now gets its own Finder icon: a frame from the project (the poster frame, or the first clip) with the archive name and date. The library is only read.
+- 🟣 (App) What's new button in the update card: see the new features before you update.
+- 🟣 (App) Choose the icon of a packed .dmg: a fixed icon, a project frame, or a frame with the name and date.
+- 🟣 (App) About is now its own page in the sidebar, with three sections: the app, the developer and licenses.
+🔵 Improved:
+- 🟣 (App) Every card and frame uses the same Liquid Glass as the sidebar: one material at one level across the whole window. On macOS 26 this is the system glass; on older macOS a plain frosted material.
+- 🔷 (Extension) The panel progress bar is bigger and shows the percent and the time left.
+- 🔷 (Extension) Each archive in the panel shows its size next to the date, and a folder button shows it in Finder. The app still posts a notification when archiving finishes.
+- 🟣 (App) The archive options (fonts, templates, deep check, pack into .dmg, encrypt) moved from Settings to the Archive tab, so you can change them before each archive.
+- 🟣 (App) A clearer progress view in the app: percent, files done, time left and the current step (pre-check, copying, fonts and templates, verifying, report).
+- 🟣 (App) All Arabic text in the app, the Final Cut panel, notifications, the changelog, the README and the engine messages is now in Modern Standard Arabic.
+- 🟣 (App) New switch animation: the knob springs with a small bounce, and on macOS 26 in Liquid Glass mode it widens and turns into a glass knob while you press it. Older macOS and Simple mode get a plain spring slide.
+- 🟣 (App) Faster window: the progress card redraws on its own, so the rest of the window stays still during an archive. The log is read only when it changes, the system-mode check runs less often, and the Final Cut panel skips refreshes while nothing changed or while it is hidden.
+- 🟣 (App) Smooth changes: switching the language or the light and dark mode now fades instead of jumping.
+- 🟣 (App) Updates no longer install right after they download: a downloaded update waits for Install now. Two new options in Settings: download automatically (on) and install automatically (off).
+- 🟣 (App) The app now checks for updates by itself, at launch and at most once a day, with a very small request. A red dot on Settings shows when an update is available. A switch in Settings turns it off.
+- 🟡 (System) Faster start for the archive: the used-template scan done by the pre-archive check is reused when the library databases have not changed.
+- 🟡 (System) The engine prints how long each step took (pre-check, copy, fonts and templates, verify, report, pack) at the end of the log.
+- 🟡 (System) Faster verify: file sizes are compared in one pass instead of one process per file, and Deep check hashes several files at once. The result is the same.
+- 🟡 (System) Faster start: the template databases are read once per scan instead of twice.
+🟠 Fixed:
+- 🔷 (Extension) Removed the leftover test line from the panel (it still said v0.4.4).
+
+### 1.0.1
+🟢 New:
+- 🟣 (App) A card in Settings for builders: get Apple's Workflow Extension SDK (needed only to build the panel from source), with steps and an install button.
 
 ### 1.0
 🟢 New:
@@ -297,7 +340,7 @@ Fixed:
 
 ### 0.4.2
 Improved:
-- (App) Settings: About is now a small icon at the top of the window, and Updates has its own card in Settings.
+- (App) Settings: About is now a small icon at the top of the window, Updates has its own card in Settings.
 Fixed:
 - (App) Fixed the updater so it downloads the built app from a release, not the source zip.
 
@@ -310,7 +353,7 @@ Fixed:
 New:
 - (App) Updates from inside the app: check for new versions and see the number, size and what's new before any download.
 - (App) A What's New screen appears once after each update, grouped by app, panel and system.
-- (App) The app checks the GitHub repo for updates from inside Settings.
+- (App) Update checks run from inside the app, straight from the GitHub repo, no setup needed.
 ### 0.3
 Improved:
 - (App) Settings now open inside the app window as a tidy sheet: solid cards and clear switches that always render.
@@ -389,7 +432,7 @@ app alone. The older build.sh still builds
 the app alone, without the panel. Not tested on macOS: the project file was generated without Xcode, so Xcode may complain. Extension/SETUP.txt has the manual steps as a fallback.
 
 ## Upgrading
-A new version installs over the old one. The name (ProjectArchiver.app) and bundle ID (local.projectarchiver) never change, so macOS treats it as an upgrade and your settings stay. `build.sh --install` and `build_with_panel.sh` use Packaging/install_app.sh: it asks you to quit the app first, moves the old copy to the Trash, and copies the new one in. Dragging the new app over the old one in Applications and choosing Replace does the same. After an upgrade, press "Add it again" in Settings if Final Cut stops showing the panel.
+A new version installs over the old one. The name (FCP Archiver.app) and bundle ID (local.projectarchiver) never change, so macOS treats it as an upgrade and your settings stay. `build.sh --install` and `build_with_panel.sh` use Packaging/install_app.sh: it asks you to quit the app first, moves the old copy to the Trash, and copies the new one in. Dragging the new app over the old one in Applications and choosing Replace does the same. After an upgrade, press "Add it again" in Settings if Final Cut stops showing the panel.
 
 ## Before you copy (0.2)
 When a library and a Save to folder are chosen, the app runs a read-only check (the same as Check first, nothing is copied). The "Before you copy" card shows the expected archive size, the free space, and any missing media files (first 10 names). If media is missing, Start copy asks "Copy anyway?". If space is not enough it says so in red. Each archive also gets Documents/ARCHIVE_NOTES.txt with the video name, date, Final Cut version and your note. Not tested on macOS, so compile errors are possible.

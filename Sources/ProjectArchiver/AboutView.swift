@@ -3,24 +3,33 @@
 import SwiftUI
 import AppKit
 
-// The About item in the app menu, replacing the standard one.
+extension Notification.Name {
+    static let paAboutPage = Notification.Name("PAAboutPage")
+}
+
+// The About item in the app menu: brings the main window forward on the About page.
 struct AboutMenuButton: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button(tr("aboutMenu")) {
-            openWindow(id: "about")
+            openWindow(id: "main")
+            NSApp.activate(ignoringOtherApps: true)
+            NotificationCenter.default.post(name: .paAboutPage, object: nil)
         }
     }
 }
 
+// The About page, a sidebar item with three sections: the app, the developer,
+// and the licenses.
 struct AboutView: View {
     @AppStorage("lang") private var lang = "en"
     @AppStorage("appearance") private var appearance = "system"
 
-    @Environment(\.colorScheme) private var scheme
     @ObservedObject private var theme = SystemTheme.shared
+    @State private var section = 0
     @State private var showLicense = false
+    @State private var showWhatsNew = false
 
     private var isDark: Bool {
         if appearance == "dark" { return true }
@@ -30,126 +39,117 @@ struct AboutView: View {
 
     private var rtl: Bool { lang == "ar" }
 
-    private var preferred: ColorScheme? {
-        if appearance == "dark" { return .dark }
-        if appearance == "light" { return .light }
-        return theme.dark ? .dark : .light
-    }
-
     private var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.1"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1"
     }
 
     var body: some View {
-        ZStack {
-            GridBackground(dark: isDark).ignoresSafeArea()
+        VStack(spacing: 16) {
+            HStack(spacing: 12) {
+                Text(tr("about"))
+                    .font(Hand.font(24))
+                    .foregroundColor(Theme.text(isDark))
+                Spacer(minLength: 8)
+                PASegmented(options: [(0, tr("aboutTabApp")), (1, tr("aboutTabDev")), (2, tr("aboutTabLic"))], selection: $section)
+            }
 
-            ScrollView {
-                VStack(spacing: 16) {
-                    TapeTitle(text: tr("aboutTitle"), width: 300)
-                        .padding(.top, 6)
-
-                    appCard
-                    helpCard
-                    creditsCard
-                    usageCard
-                }
-                .padding(.horizontal, 22)
-                .padding(.top, 12)
-                .padding(.bottom, 22)
+            if section == 0 {
+                appSection
+            } else if section == 1 {
+                devSection
+            } else {
+                licSection
             }
         }
-        .frame(width: 480, height: 700)
-        .preferredColorScheme(preferred)
-        .background(WindowNudge().frame(width: 0, height: 0))
-        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
         .sheet(isPresented: $showLicense) {
             LicenseSheet(isDark: isDark, rtl: rtl)
         }
+        .sheet(isPresented: $showWhatsNew) {
+            WhatsNewSheet(isDark: isDark, rtl: rtl, fromVersion: version)
+        }
     }
 
-    private var helpCard: some View {
-        PaperCard(dark: isDark) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
-                    Button(tr("reportProblem")) { reportProblem() }
-                        .paButton(true)
+    // The app section: icon, name and version, What's new and Report a problem,
+    // and the usage terms (still a draft until he confirms the text).
+    private var appSection: some View {
+        VStack(spacing: 16) {
+            PaperCard(dark: isDark) {
+                VStack(spacing: 8) {
+                    Image(nsImage: NSApplication.shared.applicationIconImage ?? NSImage())
+                        .resizable()
+                        .frame(width: 76, height: 76)
+
+                    Text(tr("appName"))
+                        .font(Hand.font(30))
+                        .foregroundColor(Theme.text(isDark))
+
+                    Text(tr("version") + " " + version)
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.subtext(isDark))
+
+                    HStack(spacing: 12) {
+                        Button(tr("wnTitle")) { showWhatsNew = true }
+                            .paButton(false)
+                        Button(tr("reportProblem")) { reportProblem() }
+                            .paButton(true)
+                    }
+                    .padding(.top, 4)
+
+                    Text(tr("reportHint"))
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.subtext(isDark))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-
-                Text(tr("reportHint"))
-                    .font(.system(size: 11))
-                    .foregroundColor(Theme.subtext(isDark))
-                    .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            usageCard
         }
     }
 
-    // Report a problem opens a ready issue draft on the project's GitHub page.
-    // The recent error log rides along, and the full log is copied so it can be pasted.
-    private func reportProblem() {
-        let os = ProcessInfo.processInfo.operatingSystemVersionString
-        let title = "FCP Archiver \(version) - problem report"
-        var body = "Version \(version) - macOS \(os)\n\n"
-        var clip = body
+    // The developer section: his name and the GitHub profile.
+    private var devSection: some View {
+        VStack(spacing: 16) {
+            PaperCard(dark: isDark) {
+                VStack(spacing: 6) {
+                    Text("Magdy Matbooly")
+                        .font(Hand.font(26))
+                        .foregroundColor(Theme.text(isDark))
 
-        if let logURL = Engine.latestLogURL(),
-           let text = try? String(contentsOf: logURL, encoding: .utf8),
-           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            let redacted = LogSheet.redact(text)
-            body += tr("reportLogIntro") + "\n" + LogSheet.lastLines(redacted, 25)
-            clip += redacted
-        }
-        body += "\n\n" + tr("reportPasteNote")
-        // Errors sit at the end of the log, so keep the tail if it gets long.
-        if body.count > 1500 { body = String(body.suffix(1500)) }
-        if clip.count > 200_000 { clip = String(clip.suffix(200_000)) }
-
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(clip, forType: .string)
-
-        var allowed = CharacterSet.urlQueryAllowed
-        allowed.remove(charactersIn: "&=+?#")
-        if let encTitle = title.addingPercentEncoding(withAllowedCharacters: allowed),
-           let encBody = body.addingPercentEncoding(withAllowedCharacters: allowed),
-           let url = URL(string: "https://github.com/magdy111/FCP-Archiver/issues/new?title=\(encTitle)&body=\(encBody)") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    private var appCard: some View {
-        PaperCard(dark: isDark) {
-            VStack(spacing: 8) {
-                Image(nsImage: NSApplication.shared.applicationIconImage ?? NSImage())
-                    .resizable()
-                    .frame(width: 76, height: 76)
-
-                Text(tr("appName"))
-                    .font(Hand.font(30))
-                    .foregroundColor(Theme.text(isDark))
-
-                Text(tr("version") + " " + version)
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.subtext(isDark))
-
-                Text(tr("madeBy"))
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(Theme.text(isDark))
-
-                Text(tr("channel"))
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.subtext(isDark))
-
-                Text(tr("instagram"))
-                    .font(.system(size: 13))
-                    .foregroundColor(Theme.subtext(isDark))
+                    Text(tr("devSubtitle"))
+                        .font(.system(size: 13))
+                        .foregroundColor(Theme.subtext(isDark))
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
+
+            PaperCard(dark: isDark) {
+                Button {
+                    NSWorkspace.shared.open(URL(string: "https://github.com/magdy111")!)
+                } label: {
+                    HStack(spacing: 10) {
+                        Text("GitHub")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(Theme.text(isDark))
+                        Text("magdy111")
+                            .font(.system(size: 12))
+                            .foregroundColor(Theme.subtext(isDark))
+                        Spacer(minLength: 8)
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Theme.accent)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
-    private var creditsCard: some View {
+    // The licenses section: the bundled font and its license, and a note that
+    // everything else in the app was written for this project.
+    private var licSection: some View {
         PaperCard(dark: isDark) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("credits"))
@@ -205,6 +205,39 @@ struct AboutView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // Report a problem drafts a GitHub issue on the project's page: the recent
+    // error log rides along, and the full log is copied so the user can paste it.
+    private func reportProblem() {
+        let os = ProcessInfo.processInfo.operatingSystemVersionString
+        let title = "FCP Archiver \(version) - problem report"
+        var body = "Version \(version) - macOS \(os)\n\n"
+        var clip = body
+
+        if let logURL = Engine.latestLogURL(),
+           let text = try? String(contentsOf: logURL, encoding: .utf8),
+           !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let redacted = LogSheet.redact(text)
+            body += tr("reportLogIntro") + "\n" + LogSheet.lastLines(redacted, 25)
+            clip += redacted
+        }
+        body += "\n\n" + tr("reportPasteNote")
+        // Errors sit at the end of the log, so keep the tail if it gets long.
+        if body.count > 1500 { body = String(body.suffix(1500)) }
+        if clip.count > 200_000 { clip = String(clip.suffix(200_000)) }
+
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(clip, forType: .string)
+
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+?#")
+        if let encTitle = title.addingPercentEncoding(withAllowedCharacters: allowed),
+           let encBody = body.addingPercentEncoding(withAllowedCharacters: allowed),
+           let url = URL(string: "https://github.com/magdy111/FCP-Archiver/issues/new?title=\(encTitle)&body=\(encBody)") {
+            NSWorkspace.shared.open(url)
         }
     }
 }

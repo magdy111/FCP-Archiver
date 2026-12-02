@@ -2,8 +2,8 @@
 
 import SwiftUI
 
-// Shown once on the first launch after an update: a sidebar with the version
-// pill and the
+// Shown once on the first launch after an update. Same shape as the
+// RyzenStatus What's New window: a sidebar with the version pill and the
 // feature areas (a dot on the ones that changed), and a main side with the
 // summary, or the chosen area's entries. In Arabic the sidebar sits on the
 // right, the way macOS mirrors these windows.
@@ -11,10 +11,11 @@ struct WhatsNewSheet: View {
     let isDark: Bool
     let rtl: Bool
     let fromVersion: String
+    var previewVersion: String? = nil   // set when shown from the update card: the version that is available
     @Environment(\.dismiss) private var dismiss
     @State private var selected: ChangelogArea? = nil
 
-    private var version: String { UpdateChecker.currentVersion }
+    private var version: String { previewVersion ?? UpdateChecker.currentVersion }
 
     private var release: ChangelogRelease? {
         ChangelogData.releases.first(where: { $0.version == version }) ?? ChangelogData.releases.first
@@ -60,7 +61,7 @@ struct WhatsNewSheet: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tr("appName"))
                         .font(.system(size: 13, weight: .bold))
-                    Text(version + " · " + String(format: tr("wnUpdatedFrom"), fromVersion))
+                    Text(version + " · " + String(format: tr(previewVersion == nil ? "wnUpdatedFrom" : "wnYouHave"), fromVersion))
                         .font(.system(size: 11))
                         .opacity(0.85)
                 }

@@ -14,6 +14,39 @@ struct ChangelogRelease { let version: String; let sections: [ChangelogSection] 
 
 enum ChangelogData {
     static let releases: [ChangelogRelease] = [
+        ChangelogRelease(version: "1.1", sections: [
+            ChangelogSection(cat: .added, changes: [
+                ChangelogChange(key: "cl11a", area: .sys),
+                ChangelogChange(key: "cl051a", area: .ext),
+                ChangelogChange(key: "cl051b", area: .ext),
+                ChangelogChange(key: "cl051c", area: .ext),
+                ChangelogChange(key: "cl051g", area: .app),
+                ChangelogChange(key: "cl051i", area: .app),
+                ChangelogChange(key: "cl051t", area: .app),
+                ChangelogChange(key: "cl051u", area: .app),
+                ChangelogChange(key: "cl051x", area: .app)
+            ]),
+            ChangelogSection(cat: .improved, changes: [
+                ChangelogChange(key: "cl051d", area: .ext),
+                ChangelogChange(key: "cl051f", area: .ext),
+                ChangelogChange(key: "cl051j", area: .app),
+                ChangelogChange(key: "cl051h", area: .app),
+                ChangelogChange(key: "cl051o", area: .app),
+                ChangelogChange(key: "cl051p", area: .app),
+                ChangelogChange(key: "cl051q", area: .app),
+                ChangelogChange(key: "cl051r", area: .app),
+                ChangelogChange(key: "cl07a", area: .app),
+                ChangelogChange(key: "cl051v", area: .app),
+                ChangelogChange(key: "cl051w", area: .app),
+                ChangelogChange(key: "cl051k", area: .sys),
+                ChangelogChange(key: "cl051l", area: .sys),
+                ChangelogChange(key: "cl051m", area: .sys),
+                ChangelogChange(key: "cl051n", area: .sys)
+            ]),
+            ChangelogSection(cat: .fixed, changes: [
+                ChangelogChange(key: "cl051e", area: .ext)
+            ])
+        ]),
         ChangelogRelease(version: "1.0.1", sections: [
             ChangelogSection(cat: .added, changes: [
                 ChangelogChange(key: "cl101a", area: .app)

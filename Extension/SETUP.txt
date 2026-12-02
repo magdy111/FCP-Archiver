@@ -1,4 +1,4 @@
-PROJECT ARCHIVER 0.4.4 - FINAL CUT PANEL (Window > Extensions)
+PROJECT ARCHIVER - FINAL CUT PANEL (Window > Extensions)
 =============================================================
 Nothing here is tested on macOS. Compile errors and signing problems are possible.
 The FCP Archiver app does the work. The panel can:
@@ -60,7 +60,7 @@ PART C - add the panel
 5. Make sure the extension is listed in the app target > General > Frameworks, Libraries > "Embedded Content"
    (the template normally does this).
 6. Select the ProjectArchiver (app) scheme > Product > Build. Then Product > Show Build Folder in Finder,
-   copy "FCP Archiver.app" to /Applications and open it once.
+   copy ProjectArchiver.app to /Applications and open it once.
 7. Quit and reopen Final Cut. Open Window > Extensions > FCP Archiver. If it is missing, see Troubleshooting.
 
 PART D - use it

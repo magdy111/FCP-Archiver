@@ -25,29 +25,67 @@ struct SolidCard<Content: View>: View {
     }
 }
 
-// A switch drawn by hand. The native SwiftUI toggle stays invisible on his
-// machine until it is clicked, so Settings uses this instead. The knob slides with a
-// short spring (a short fade under Simple graphics). The knob sits on the ON side (trailing in English, leading in
-// Arabic, the same way macOS mirrors its switches).
+// A switch drawn by hand (the native SwiftUI toggle stays invisible on his machine until it
+// is clicked). The knob slides with a springy bounce. In Liquid Glass mode on macOS 26 the
+// knob also widens and turns into a glass knob only while it is pressed, then goes back to a
+// solid white knob. Anywhere else (older macOS, Simple mode) it is a plain spring slide.
+// The knob sits on the ON side (trailing in English, leading in Arabic, like macOS).
 struct PaperToggle: View {
     @Binding var isOn: Bool
+    @State private var pressed = false
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    private var glassOn: Bool { GFX.glassActive }
 
     var body: some View {
+        let widen = pressed && glassOn
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
                 .fill(isOn ? Theme.accent : Color.gray.opacity(0.35))
-            Circle()
-                .fill(Color.white)
-                .overlay(Circle().strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
-                .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
-                .frame(width: 22, height: 22)
+            knob(glass: widen)
+                .frame(width: widen ? 32 : 22, height: 22)
                 .padding(3)
         }
         .frame(width: 46, height: 28)
         .contentShape(Rectangle())
-        .animation(GFX.current, value: isOn)
-        .onTapGesture { isOn.toggle() }
+        .animation(.spring(response: 0.34, dampingFraction: 0.62), value: isOn)
+        .animation(.easeOut(duration: 0.14), value: pressed)
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { _ in if !pressed { pressed = true } }
+                .onEnded { value in
+                    pressed = false
+                    let dx = value.translation.width
+                    if abs(dx) < 4 {
+                        isOn.toggle()
+                    } else {
+                        let towardsOn = (dx > 0) == (layoutDirection == .leftToRight)
+                        if isOn != towardsOn { isOn = towardsOn }
+                    }
+                }
+        )
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    @ViewBuilder private func knob(glass: Bool) -> some View {
+        #if compiler(>=6.2)
+        if glass, #available(macOS 26.0, *) {
+            Capsule()
+                .fill(Color.clear)
+                .glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            solidKnob
+        }
+        #else
+        solidKnob
+        #endif
+    }
+
+    private var solidKnob: some View {
+        Capsule()
+            .fill(Color.white)
+            .overlay(Capsule().strokeBorder(Color.black.opacity(0.15), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.2), radius: 1.5, y: 1)
     }
 }
 
@@ -71,13 +109,18 @@ struct SettingsView: View {
     @AppStorage("showMenuBar") private var showMenuBar = true
     @AppStorage("nativeControls") private var nativeControls = true
     @AppStorage("gfxMode") private var gfxMode = ""
+    @AppStorage("updAutoCheck") private var updAutoCheck = true
+    @AppStorage("updAutoDownload") private var updAutoDownload = true
+    @AppStorage("updAutoInstall") private var updAutoInstall = false
+    @AppStorage("dmgIconStyle") private var dmgIconStyle = "frameName"
+    @State private var whatsNewVersion = ""
+    @State private var showUpdNew = false
     @State private var showDiag = false
-    @StateObject private var updater = UpdateChecker()
+    @ObservedObject private var updater = UpdateChecker.shared
 
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var theme = SystemTheme.shared
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openWindow) private var openWindow
 
     init(inSheet: Bool = false, onClose: (() -> Void)? = nil) {
         self.inSheet = inSheet
@@ -115,8 +158,8 @@ struct SettingsView: View {
 
                     generalCard
                     graphicsCard
+                    dmgIconCard
                     updatesCard
-                    includeCard
                     runCard
 
                     SolidCard(dark: isDark) {
@@ -159,29 +202,11 @@ struct SettingsView: View {
                 .background(Theme.subtext(isDark).opacity(0.08))
             }
             }
-
-            // The About button: a small icon at the top corner of the window
-            // (trailing side, so it lands on the left in Arabic).
-            VStack {
-                HStack {
-                    Spacer()
-                    Button { openWindow(id: "about") } label: {
-                        Image(systemName: "info.circle")
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(Theme.subtext(isDark))
-                            .frame(width: 26, height: 26)
-                            .background(Theme.subtext(isDark).opacity(0.1))
-                            .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
-                    }
-                    .buttonStyle(.plain)
-                    .help(tr("about"))
-                    .padding(.top, 12)
-                    .padding(.trailing, 14)
-                }
-                Spacer()
-            }
         }
         .frame(width: 560, height: 664)
+        .sheet(isPresented: $showUpdNew) {
+            WhatsNewSheet(isDark: isDark, rtl: lang == "ar", fromVersion: UpdateChecker.currentVersion, previewVersion: whatsNewVersion)
+        }
         .sheet(isPresented: $showDiag) {
             DiagnosticsSheet(isDark: isDark, rtl: rtl)
         }
@@ -263,7 +288,29 @@ struct SettingsView: View {
         }
     }
 
-    // The Updates card. Update checks read the GitHub repo directly;
+    private var dmgIconCard: some View {
+        SolidCard(dark: isDark) {
+            VStack(spacing: 0) {
+                HStack {
+                    Text(tr("dmgIconTitle"))
+                        .font(Hand.font(20))
+                        .foregroundColor(Theme.text(isDark))
+                    Spacer()
+                }
+                .padding(.bottom, 10)
+                PASegmented(options: [("fixed", tr("dmgIconFixed")), ("frame", tr("dmgIconFrame")), ("frameName", tr("dmgIconFrameName"))],
+                            selection: $dmgIconStyle, fill: true)
+                Text(tr("capDmgIcon"))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.subtext(isDark))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    // The Updates card: status and buttons. Checks read the public GitHub repo,
     // no token or setup is needed.
     private var updatesCard: some View {
         SolidCard(dark: isDark) {
@@ -315,8 +362,12 @@ struct SettingsView: View {
                             .lineLimit(6)
                     }
                     HStack(spacing: 10) {
-                        Button(tr("updDownload")) { updater.downloadAndInstall(release) }
+                        Button(tr("updDownload")) { updater.download(release) }
                             .paButton(true)
+                        if ChangelogData.releases.contains(where: { $0.version == release.version }) {
+                            Button(tr("updWhatsNew")) { whatsNewVersion = release.version; showUpdNew = true }
+                                .paButton(false)
+                        }
                         Button(tr("updLater")) { updater.reset() }
                             .paButton(false)
                     }
@@ -327,6 +378,29 @@ struct SettingsView: View {
                         Text(tr("updDownloading"))
                             .font(.system(size: 13))
                             .foregroundColor(Theme.text(isDark))
+                    }
+                case .downloaded(let release, let zipPath):
+                    HStack(spacing: 7) {
+                        Circle()
+                            .fill(Color.green)
+                            .frame(width: 8, height: 8)
+                        Text(String(format: tr("updReady"), release.version))
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundColor(.green)
+                    }
+                    Text(tr("updReadyHint"))
+                        .font(.system(size: 12))
+                        .foregroundColor(Theme.subtext(isDark))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button(tr("updInstallNow")) { updater.installNow(zipPath: zipPath) }
+                            .paButton(true)
+                        if ChangelogData.releases.contains(where: { $0.version == release.version }) {
+                            Button(tr("updWhatsNew")) { whatsNewVersion = release.version; showUpdNew = true }
+                                .paButton(false)
+                        }
+                        Button(tr("updLater")) { updater.reset() }
+                            .paButton(false)
                     }
                 case .installing:
                     Text(tr("updInstalling"))
@@ -341,6 +415,9 @@ struct SettingsView: View {
                 case .idle:
                     updateButtons
                 }
+                toggleRow(tr("updAutoCheck"), caption: tr("capUpdAutoCheck"), isOn: $updAutoCheck)
+                toggleRow(tr("updAutoDownload"), caption: tr("capUpdAutoDownload"), isOn: $updAutoDownload)
+                toggleRow(tr("updAutoInstall"), caption: tr("capUpdAutoInstall"), isOn: $updAutoInstall)
                 ChangelogInline(isDark: isDark)
             }
         }
@@ -355,30 +432,6 @@ struct SettingsView: View {
         }
     }
 
-    private var includeCard: some View {
-        SolidCard(dark: isDark) {
-            VStack(spacing: 0) {
-                HStack {
-                    Text(tr("whatToInclude"))
-                        .font(Hand.font(20))
-                        .foregroundColor(Theme.text(isDark))
-                    Spacer()
-                }
-                .padding(.bottom, 10)
-
-                toggleRow(tr("customFonts"), caption: tr("capCustomFonts"), isOn: $inclFonts)
-                separator
-                toggleRow(tr("motionTemplates"), caption: tr("capMotionTemplates"), isOn: $inclTemplates)
-                separator
-                toggleRow(tr("usedOnly"), caption: tr("capUsedOnly"), isOn: $usedOnly)
-                separator
-                toggleRow(tr("deepCheck"), caption: tr("capDeepCheck"), isOn: $deepCheck)
-                separator
-                toggleRow(tr("packOne"), caption: tr("capPackOne"), isOn: $packOne)
-            }
-        }
-    }
-
     private var runCard: some View {
         SolidCard(dark: isDark) {
             VStack(spacing: 0) {
@@ -390,8 +443,6 @@ struct SettingsView: View {
                 }
                 .padding(.bottom, 10)
 
-                toggleRow(tr("encrypt"), caption: tr("capEncrypt"), isOn: $encrypt)
-                separator
                 toggleRow(tr("openAfter"), caption: tr("capOpenAfter"), isOn: $openAfter)
                 separator
                 toggleRow(tr("openAfterUnpack"), caption: tr("capOpenAfterUnpack"), isOn: $openAfterUnpack)
@@ -451,13 +502,7 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            if nativeControls {
-                Toggle("", isOn: isOn)
-                    .labelsHidden()
-                    .toggleStyle(.switch)
-            } else {
-                PaperToggle(isOn: isOn)
-            }
+            PaperToggle(isOn: isOn)
         }
     }
 }

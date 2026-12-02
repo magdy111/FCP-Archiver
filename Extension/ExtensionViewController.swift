@@ -26,7 +26,7 @@ final class ExtensionViewController: NSViewController {
 
     override func loadView() {
         os_log("panel loadView called", log: .default, type: .info)
-        self.view = PanelView(frame: NSRect(x: 0, y: 0, width: 420, height: 480))
+        self.view = PanelView(frame: NSRect(x: 0, y: 0, width: 420, height: 600))
         self.view.autoresizingMask = [.width, .height]
     }
 }

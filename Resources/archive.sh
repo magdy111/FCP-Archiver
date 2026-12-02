@@ -1,6 +1,6 @@
 #!/bin/bash
-# Copyright © 2026 Magdy Matbooly
 # FCP Archiver engine. Copy-only: never changes or deletes the original library.
+# Copyright © 2026 Magdy Matbooly
 # Uses only tools that ship with macOS (bash, rsync, find, stat, df, du). No downloads needed.
 #
 # Usage: archive.sh --library /path/Name.fcpbundle --dest /folder [--note "text"]
@@ -8,13 +8,14 @@
 #                   [--encrypt] [--skip-fonts] [--skip-templates] [--used-only] [--pack]
 #                   --unpack IMAGE.dmg --to FOLDER   (password in PA_PASSWORD when encrypted)
 
-LIB=""; DEST=""; NOTE=""; LANGX="en"; DRY=0; DEEP=0; PFILE=""; SHOWLOG=0; MODE=""; ENCRYPT=0; A1=""; A2=""; SKEY=""; SVAL=""; DAYS=30; SKIPF=0; SKIPT=0; USEDT=0; PACK=0; UNPACK=""; TODIR=""; VNAME=""; RESUME=""
+LIB=""; DEST=""; NOTE=""; LANGX="en"; DRY=0; DEEP=0; PFILE=""; SHOWLOG=0; MODE=""; ENCRYPT=0; A1=""; A2=""; SKEY=""; SVAL=""; DAYS=30; SKIPF=0; SKIPT=0; USEDT=0; PACK=0; UNPACK=""; TODIR=""; VNAME=""; RESUME=""; ARCHNAME=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --library) LIB="$2"; shift 2;;
     --dest) DEST="$2"; shift 2;;
     --note) NOTE="$2"; shift 2;;
     --video-name) VNAME="$2"; shift 2;;
+    --name) ARCHNAME="$2"; shift 2;;
     --lang) LANGX="$2"; shift 2;;
     --dry-run) DRY=1; shift;;
     --deep) DEEP=1; shift;;
@@ -48,32 +49,32 @@ m() {
       lib) echo "المكتبة";;
       dest) echo "مكان الحفظ";;
       size) echo "الحجم المتوقع";;
-      free) echo "المساحة الفاضية";;
+      free) echo "المساحة الفارغة";;
       files) echo "عدد الملفات";;
-      links) echo "ميديا مربوطة هتتنسخ جوا المكتبة";;
-      missing) echo "ميديا ناقصة (Missing)";;
-      nomiss) echo "مفيش ميديا ناقصة";;
+      links) echo "وسائط مرتبطة ستُنسخ داخل المكتبة";;
+      missing) echo "وسائط ناقصة (Missing)";;
+      nomiss) echo "لا توجد وسائط ناقصة";;
       fonts) echo "الخطوط المخصصة";;
       templ) echo "قوالب Motion";;
-      usedt) echo "قوالب Motion اللي المشروع بيستخدمها";;
-      skipped) echo "اللي بيتساب (ريندر وبروكسي وأوبتيمايزد، بيتعملوا تاني)";;
-      nospace) echo "المساحة مش كفاية. اختار مكان تاني.";;
-      dry) echo "ده فحص بس، ما اتنسخش حاجة.";;
-      done) echo "خلص الأرشيف";;
-      resuming) echo "بيكمل الأرشفة من حيث وقفت (الملفات اللي اتنسخت قبل كده بتتخطى)";;
-      interrupted) echo "النسخ وقف قبل ما يخلص (الهارد اتفصل أو المساحة خلصت؟). الأرشيف الجزئي محفوظ. شغّل التطبيق واضغط استكمال.";;
-      noresume) echo "ما لقيتش الأرشيف الجزئي عشان أكمل منه";;
-      verify) echo "التحقق: كل الملفات اتنسخت بنفس الحجم";;
+      usedt) echo "قوالب Motion التي يستخدمها المشروع";;
+      skipped) echo "ما يُتخطّى (ملفات العرض والوسائط الوكيلة والمحسّنة، وتُنشأ من جديد)";;
+      nospace) echo "المساحة غير كافية. اختر مكاناً آخر.";;
+      dry) echo "هذا فحص فقط، ولم يُنسخ شيء.";;
+      done) echo "اكتمل الأرشيف";;
+      resuming) echo "يُستأنف الأرشفة من حيث توقفت (تُتخطى الملفات المنسوخة سابقاً)";;
+      interrupted) echo "توقف النسخ قبل أن يكتمل (فُصل القرص أو نفدت المساحة؟). الأرشيف الجزئي محفوظ. شغّل التطبيق واضغط استئناف.";;
+      noresume) echo "لم أجد الأرشيف الجزئي لأستأنف منه";;
+      verify) echo "التحقق: نُسخت كل الملفات بالحجم نفسه";;
       verifybad) echo "تحذير: ملفات حجمها مختلف أو ناقصة";;
-      folder) echo "الفولدر";;
-      nolib) echo "مش لاقي المكتبة. لازم تكون ملف بامتداد fcpbundle.";;
-      destin) echo "مكان الحفظ جوا المكتبة نفسها. اختار مكان تاني.";;
+      folder) echo "المجلد";;
+      nolib) echo "تعذّر العثور على المكتبة. يجب أن تكون ملفاً بامتداد fcpbundle.";;
+      destin) echo "مكان الحفظ داخل المكتبة نفسها. اختر مكاناً آخر.";;
       note) echo "ملاحظة";;
-      packed) echo "اتجمع في ملف واحد";;
-      packfail) echo "التجميع فشل، الفولدر العادي اتساب";;
-      unpacked) echo "اتفك في";;
-      badopen) echo "مقدرتش أفتح الملف (كلمة السر غلط؟)";;
-      nomac) echo "محتاج macOS";;
+      packed) echo "جُمع في ملف واحد";;
+      packfail) echo "فشل التجميع، وبقي المجلد العادي";;
+      unpacked) echo "فُكّ في";;
+      badopen) echo "تعذّر فتح الملف (هل كلمة السر خاطئة؟)";;
+      nomac) echo "يتطلب macOS";;
       *) echo "$1";;
     esac
   else
@@ -116,6 +117,13 @@ m() {
 progress() { [ -n "$PFILE" ] && echo "$1" > "$PFILE"; }
 fail() { echo "$1"; progress "FAILED"; exit 1; }
 
+# Step timing: each stage line also records how long the step before it took (printed at the end).
+STAGE_NOW=""; STAGE_T0=$SECONDS; TIMING=""
+stage() {
+  if [ -n "$STAGE_NOW" ]; then TIMING="$TIMING $STAGE_NOW=$((SECONDS - STAGE_T0))s"; fi
+  STAGE_NOW="$1"; STAGE_T0=$SECONDS
+  echo "STAGE=$1"
+}
 fsize() { # size in bytes, following symlinks
   if [ "$(uname)" = "Darwin" ]; then stat -L -f%z "$1" 2>/dev/null; else stat -L -c%s "$1" 2>/dev/null; fi
 }
@@ -204,7 +212,11 @@ case "$DESTABS/" in "$LIBABS"/*) fail "$(m destin)";; esac
 
 LIBNAME="$(basename "$LIB" .fcpbundle)"
 STAMP="$(date +%Y-%m-%d_%H%M%S)"
-OUT="$DESTABS/${LIBNAME}_${STAMP}"
+# Optional archive name: used for the folder and the .dmg. Slashes and colons become dashes.
+ARCHSAFE="$(printf '%s' "$ARCHNAME" | tr '/:\\' '---' | sed 's/^[ .-]*//; s/[ .-]*$//' | cut -c1-80)"
+BASE="${ARCHSAFE:-$LIBNAME}"
+OUT="$DESTABS/${BASE}_${STAMP}"
+stage precheck
 if [ -n "$RESUME" ]; then
   [ -d "$RESUME/Library" ] || fail "$(m noresume)"
   OUT="${RESUME%/}"
@@ -257,12 +269,26 @@ if [ "$USEDT" = 1 ] && [ "$SKIPT" != 1 ] && command -v strings >/dev/null 2>&1; 
     if [ -d "$db" ]; then find "$db" -type f 2>/dev/null; else printf '%s\n' "$db"; ls -1 "$db"-wal "$db"-shm 2>/dev/null; fi
   done > "$TMP/dbfiles"
   : > "$TMP/uids"
-  while IFS= read -r f; do
-    { strings -a "$f" 2>/dev/null || strings "$f" 2>/dev/null; } | grep -oE '(~|/)[^"<>]*\.(moti|motr|moef|motn)' >> "$TMP/uids"
-    { strings -a "$f" 2>/dev/null || strings "$f" 2>/dev/null; } | grep -oE 'FxPlug:[A-Fa-f0-9-]{36}' >> "$TMP/fxuids"
-  done < "$TMP/dbfiles"
-  sort -u "$TMP/uids" -o "$TMP/uids" 2>/dev/null
-  sort -u "$TMP/fxuids" -o "$TMP/fxuids" 2>/dev/null
+  # The pre-archive check already read these databases. Reuse its result when none of the
+  # database files changed (same path, size and modified time). Otherwise read them again.
+  if [ "$(uname)" = "Darwin" ]; then STATFP='stat -f %N|%z|%m'; else STATFP='stat -c %n|%s|%Y'; fi
+  DBFP="$(tr '\n' '\0' < "$TMP/dbfiles" | xargs -0 $STATFP 2>/dev/null | cksum)"
+  TPLCACHE="${TMPDIR:-/tmp}/pa-tplcache-$(printf '%s' "$LIBABS" | cksum | cut -d' ' -f1)"
+  if [ -f "$TPLCACHE/fp" ] && [ "$(cat "$TPLCACHE/fp" 2>/dev/null)" = "$DBFP" ] && [ -f "$TPLCACHE/uids" ] && [ -f "$TPLCACHE/fxuids" ]; then
+    cp "$TPLCACHE/uids" "$TMP/uids"; cp "$TPLCACHE/fxuids" "$TMP/fxuids"
+  else
+    while IFS= read -r f; do
+      { strings -a "$f" 2>/dev/null || strings "$f" 2>/dev/null; } > "$TMP/strings.out"
+      grep -oE '(~|/)[^"<>]*\.(moti|motr|moef|motn)' "$TMP/strings.out" >> "$TMP/uids"
+      grep -oE 'FxPlug:[A-Fa-f0-9-]{36}' "$TMP/strings.out" >> "$TMP/fxuids"
+    done < "$TMP/dbfiles"
+    sort -u "$TMP/uids" -o "$TMP/uids" 2>/dev/null
+    sort -u "$TMP/fxuids" -o "$TMP/fxuids" 2>/dev/null
+    if mkdir -p "$TPLCACHE" 2>/dev/null; then
+      cp "$TMP/uids" "$TPLCACHE/uids" 2>/dev/null; cp "$TMP/fxuids" "$TPLCACHE/fxuids" 2>/dev/null
+      printf '%s' "$DBFP" > "$TPLCACHE/fp" 2>/dev/null
+    fi
+  fi
   while IFS= read -r u; do
     [ -n "$u" ] || continue
     case "$u" in
@@ -357,6 +383,7 @@ if [ -n "$RESUME" ]; then
   # leftovers of the file that was being copied when it stopped (only inside the archive copy)
   find "$OUT/Library" -type f -name '.*.[A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9][A-Za-z0-9]' -delete 2>/dev/null
 fi
+stage copy
 progress "0 $NFILES"
 rsync -aL -v --exclude-from="$TMP/exclude" "$LIB/" "$OUT/Library/$LIBNAME.fcpbundle/" 2>"$TMP/rsync.err" | grep -v '/$' | grep -v '^$' | grep -v -e '^sending ' -e '^sent ' -e '^total size' -e '^building ' -e '^created ' | awk -v pf="$PFILE" -v tot="$NFILES" '{n++; if (pf!="" && n%5==0) { print n" "tot > pf; close(pf) } }'
 RSYNC_RC=${PIPESTATUS[0]}
@@ -372,6 +399,7 @@ if [ "$STOPPED" = 1 ]; then
   echo "$(m interrupted)"; head -n 3 "$TMP/rsync.err"
   echo "OUT_PARTIAL=$OUT"; progress "FAILED"; exit 5
 fi
+stage extras
 [ "$SKIPF" = 1 ] || [ ! -d "$FONTS_SRC" ] || rsync -a "$FONTS_SRC/" "$OUT/Fonts/"
 if [ "$SKIPT" != 1 ]; then
   if [ "$USEDT" = 1 ] && [ "$TALL" = 0 ]; then
@@ -387,18 +415,37 @@ if [ "$SKIPT" != 1 ]; then
 fi
 
 # ---------- verify ----------
+stage verify
 BAD=0; CHECKED=0
 cd "$LIB" || exit 1
-while IFS= read -r f; do
-  [ -n "$f" ] || continue
-  src="$LIB/$f"; dst="$OUT/Library/$LIBNAME.fcpbundle/$f"
-  [ -f "$src" ] || continue
-  CHECKED=$((CHECKED+1))
-  if [ ! -f "$dst" ] || [ "$(fsize "$src")" != "$(fsize "$dst")" ]; then BAD=$((BAD+1)); echo "$f" >> "$TMP/bad"; continue; fi
-  if [ "$DEEP" = 1 ] && [ "$(hashf "$src")" != "$(hashf "$dst")" ]; then BAD=$((BAD+1)); echo "$f" >> "$TMP/bad"; fi
-done < "$TMP/filelist"
+# Sizes of the source and the copy come from one stat run each (not one process per file).
+# Same rule as before: a file in the list that is a file in the library must exist in the copy
+# with the same size (and the same SHA-256 when Deep check is on).
+if [ "$(uname)" = "Darwin" ]; then STATNAME='stat -L -f %z|%N'; else STATNAME='stat -L -c %s|%n'; fi
+tr '\n' '\0' < "$TMP/filelist" | xargs -0 $STATNAME 2>/dev/null > "$TMP/vsrc"
+( cd "$OUT/Library/$LIBNAME.fcpbundle" 2>/dev/null && tr '\n' '\0' < "$TMP/filelist" | xargs -0 $STATNAME 2>/dev/null ) > "$TMP/vdst"
+awk -v bad="$TMP/bad" -v okf="$TMP/vok" '
+  function nm(l) { return substr(l, index(l, "|") + 1) }
+  function sz(l) { return substr(l, 1, index(l, "|") - 1) }
+  FNR==NR { d[nm($0)] = sz($0); next }
+  { n++; k = nm($0); if (!(k in d) || d[k] != sz($0)) { b++; print k >> bad } else { print k >> okf } }
+  END { print n+0, b+0 > "/dev/stderr" }' "$TMP/vdst" "$TMP/vsrc" 2> "$TMP/vcount"
+read -r CHECKED BAD < "$TMP/vcount"; CHECKED=${CHECKED:-0}; BAD=${BAD:-0}
+if [ "$DEEP" = 1 ] && [ -s "$TMP/vok" ]; then
+  if command -v shasum >/dev/null 2>&1; then HASHCMD='shasum -a 256'; else HASHCMD='sha256sum'; fi
+  ( cd "$LIB" && tr '\n' '\0' < "$TMP/vok" | xargs -0 -n 40 -P 4 $HASHCMD 2>/dev/null ) > "$TMP/hsrc"
+  ( cd "$OUT/Library/$LIBNAME.fcpbundle" && tr '\n' '\0' < "$TMP/vok" | xargs -0 -n 40 -P 4 $HASHCMD 2>/dev/null ) > "$TMP/hdst"
+  awk -v bad="$TMP/bad" '
+    function nm(l) { return substr(l, index(l, " ") + 2) }
+    function hs(l) { return substr(l, 1, index(l, " ") - 1) }
+    FNR==NR { d[nm($0)] = hs($0); next }
+    { k = nm($0); if (!(k in d) || d[k] != hs($0)) { b++; print k >> bad } }
+    END { print b+0 }' "$TMP/hdst" "$TMP/hsrc" > "$TMP/hcount"
+  BAD=$((BAD + $(cat "$TMP/hcount")))
+fi
 
 # ---------- documents ----------
+stage report
 FCPV="$(defaults read "/Applications/Final Cut Pro.app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo unknown)"
 MACV="$(sw_vers -productVersion 2>/dev/null || uname -sr)"
 {
@@ -462,21 +509,21 @@ MACV="$(sw_vers -productVersion 2>/dev/null || uname -sr)"
 } > "$OUT/Documents/ARCHIVE_NOTES.txt"
 
 cat > "$OUT/Documents/HOW_TO_RESTORE.txt" <<'EOT'
-HOW TO RESTORE / ازاي ترجعه
+HOW TO RESTORE / كيفية الاستعادة
 
 English
 1. Install the fonts: open the Fonts folder, select all, double click, Install in Font Book (or copy them to ~/Library/Fonts).
 2. Copy the contents of the "Motion Templates" folder into ~/Movies/Motion Templates.localized (merge folders if asked).
 3. Install any paid plug-ins listed in manifest.txt (they are not copied). A folder named "system" inside Motion Templates belongs in /Library/Application Support/Final Cut Pro/Templates.localized, which needs the Mac password.
-4. (If the archive is one .dmg file, use Unpack in FCP Archiver, or open the .dmg and copy the folder out first, because an opened .dmg is read-only.) Double click the .fcpbundle inside the Library folder. Final Cut opens the project. Media is inside the library.
+4. (If the archive is one .dmg file, use Unpack in Project Archiver, or open the .dmg and copy the folder out first, because an opened .dmg is read-only.) Double click the .fcpbundle inside the Library folder. Final Cut opens the project. Media is inside the library.
 5. If Final Cut is older than the one in manifest.txt, update it first.
 
 عربي
-1. ثبّت الخطوط: افتح فولدر Fonts، حدد الكل، كليك مزدوج، ثم Install في Font Book.
-2. انسخ محتوى فولدر Motion Templates إلى ~/Movies/Motion Templates.localized (ادمج الفولدرات لو سألك).
-3. ثبّت الإضافات المدفوعة المكتوبة في manifest.txt (مش بتتنسخ). فولدر اسمه system جوه Motion Templates مكانه /Library/Application Support/Final Cut Pro/Templates.localized وده محتاج باسورد الماك.
-4. (لو الأرشيف ملف dmg واحد: استخدم Unpack في التطبيق، أو افتحه وانسخ الفولدر بره الأول لأنه للقراءة بس.) كليك مزدوج على ملف fcpbundle اللي جوا فولدر Library. Final Cut يفتح المشروع والميديا جواه.
-5. لو نسخة Final Cut عندك أقدم من المكتوبة في manifest.txt، حدّثها الأول.
+1. ثبّت الخطوط: افتح مجلد Fonts، وحدّد الكل، ثم انقر نقراً مزدوجاً، ثم Install في Font Book.
+2. انسخ محتوى مجلد Motion Templates إلى ~/Movies/Motion Templates.localized (ادمج المجلدات إن سُئلت).
+3. ثبّت الإضافات المدفوعة المذكورة في manifest.txt (لا تُنسخ). المجلد المسمى system داخل Motion Templates مكانه /Library/Application Support/Final Cut Pro/Templates.localized، ويتطلب كلمة سر جهاز Mac.
+4. (إن كان الأرشيف ملف dmg واحداً: استخدم Unpack في التطبيق، أو افتحه وانسخ المجلد إلى الخارج أولاً لأنه للقراءة فقط.) انقر نقراً مزدوجاً على ملف fcpbundle داخل مجلد Library. يفتح Final Cut المشروع وتكون الوسائط بداخله.
+5. إن كانت نسخة Final Cut لديك أقدم من المذكورة في manifest.txt، فحدّثها أولاً.
 EOT
 
 if [ "$BAD" -eq 0 ]; then VERMSG="$(m verify) ($CHECKED)"; else VERMSG="$(m verifybad): $BAD"; fi
@@ -494,15 +541,16 @@ fi
 cp "$OUT/Documents/report.txt" "$TMP/report.txt" 2>/dev/null
 FINAL="$OUT"
 if { [ "$ENCRYPT" = 1 ] || [ "$PACK" = 1 ]; } && [ "$BAD" -eq 0 ]; then
+  stage pack
   if ! command -v hdiutil >/dev/null 2>&1; then echo "Packing unavailable (needs macOS), plain folder kept: $OUT"
   elif [ "$ENCRYPT" = 1 ] && [ -z "$PA_PASSWORD" ]; then echo "Encryption needs a password, plain folder kept: $OUT"
   else
     # Uncompressed, read-only image: fast, one file, media is already compressed.
     packit() {
       if [ "$ENCRYPT" = 1 ]; then
-        printf '%s' "$PA_PASSWORD" | hdiutil create -encryption AES-256 -stdinpass -fs "$1" -format UDRO -volname "$LIBNAME" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
+        printf '%s' "$PA_PASSWORD" | hdiutil create -encryption AES-256 -stdinpass -fs "$1" -format UDRO -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
       else
-        hdiutil create -fs "$1" -format UDRO -volname "$LIBNAME" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
+        hdiutil create -fs "$1" -format UDRO -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
       fi
     }
     verifyit() {
@@ -518,6 +566,8 @@ mkdir -p "$(dirname "$LOGFILE")"
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M')" "$LIBNAME" "$(mb $NEEDK)" "$FINAL" "$NOTE" >> "$LOGFILE"
 
 cat "$TMP/report.txt"
+if [ -n "$STAGE_NOW" ]; then TIMING="$TIMING $STAGE_NOW=$((SECONDS - STAGE_T0))s"; fi
+echo "TIMING:$TIMING"
 echo "OUT_PATH=$FINAL"
 progress "DONE"
 [ "$BAD" -eq 0 ] || exit 4
