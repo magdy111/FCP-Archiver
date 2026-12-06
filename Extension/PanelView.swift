@@ -18,6 +18,7 @@ struct ArchiverStatus {
         guard let pw = getpwuid(getuid()), let dir = pw.pointee.pw_dir else { return s }
         let home = String(cString: dir)
         let path = home + "/Library/Application Support/Project Archiver/extension-status.txt"
+        let stamp = (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date
         guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return s }
         for line in text.split(separator: "\n") {
             let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -33,6 +34,9 @@ struct ArchiverStatus {
             default: break
             }
         }
+        // A status file that stopped moving is a run that is gone: a crash, a force quit or a
+        // reboot left state=running behind, and the panel showed it as a live job for ever.
+        if s.state == "running", let stamp, Date().timeIntervalSince(stamp) > 90 { s.state = "idle"; s.message = "" }
         return s
     }
 }

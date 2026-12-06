@@ -69,6 +69,7 @@ final class Engine: ObservableObject {
     private var cancelled = false
     private var timer: Timer?
     private var lastStatusKey = ""
+    private var lastBeat: TimeInterval = 0
     private var lastLogSig = ""
     private var lastStatusMessage = ""
     private var logURL: URL?
@@ -308,6 +309,11 @@ final class Engine: ObservableObject {
             }
         }
         Engine.currentETA = etaSeconds ?? 0
+        // A file that stops changing looks exactly like a run that died, so it is rewritten
+        // every twenty seconds even when nothing moved, and the panel can treat a stale file
+        // as a job that is no longer running.
+        let now = Date().timeIntervalSince1970
+        if now - lastBeat > 20 { lastStatusKey = ""; lastBeat = now }
         // The panel file is rewritten only when something in it changed.
         let key = "\(done)|\(total)|\(Engine.currentETA)|\(statusMessage)"
         if key != lastStatusKey {
