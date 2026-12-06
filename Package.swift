@@ -10,6 +10,11 @@ let package = Package(
         .executableTarget(
             name: "ProjectArchiver",
             path: "Sources/ProjectArchiver"
+        ),
+        .testTarget(
+            name: "ProjectArchiverTests",
+            dependencies: ["ProjectArchiver"],
+            path: "Tests/ProjectArchiverTests"
         )
     ]
 )

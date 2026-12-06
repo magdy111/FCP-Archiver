@@ -79,7 +79,11 @@ struct ContentView: View {
     }
 
     private var canRun: Bool {
-        !library.isEmpty && !dest.isEmpty && !engine.running && !(encrypt && password.isEmpty)
+        // Encrypt with an empty password is not a reason to disable the buttons: runCopy()
+        // answers that press with the sentence that says a password is missing, and a disabled
+        // button never shows it. See Readiness.
+        Readiness.canRun(library: library, dest: dest, running: engine.running,
+                         encrypt: encrypt, password: password)
     }
 
     private var showProgress: Bool { engine.state != .idle }
@@ -1096,3 +1100,18 @@ struct LiveObserver<Content: View>: View {
     var body: some View { content() }
 }
 
+/// Whether the two run buttons on the Archive tab are live.
+///
+/// A disabled button says nothing to the person pressing it, so anything that would stop a
+/// run belongs in a message, not in a greyed-out control. Encrypt with an empty password is
+/// exactly that case: runCopy() already answers it with "Type a password for the encrypted
+/// archive", and the press is the only way he ever sees that sentence. So the password is not
+/// part of this decision - the two inputs are here so the rule can be tested as a rule.
+enum Readiness {
+    static func canRun(library: String, dest: String, running: Bool, encrypt: Bool, password: String) -> Bool {
+        if running { return false }
+        if library.isEmpty { return false }
+        if dest.isEmpty { return false }
+        return true
+    }
+}
