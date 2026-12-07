@@ -290,6 +290,7 @@ struct ContentView: View {
     @ViewBuilder private var tabContent: some View {
         if tab == 0 {
             VStack(spacing: 16) {
+                appsBar
                 if resumeAvailable { resumeCard }
                 dropCard
                 saveCard
@@ -349,6 +350,21 @@ struct ContentView: View {
             Spacer(minLength: 8)
 
             RecordingBadge(isDark: isDark)
+        }
+    }
+
+    // The bar of editing apps installed on this Mac, with the projects of the chosen
+    // one. Pressing Archive on a project selects it and starts the copy.
+    private var appsBar: some View {
+        AppsBar(dark: isDark) { path in
+            setLibrary(path)
+            if dest.isEmpty {
+                notify(tr("needDest"))
+            } else if encrypt && password.isEmpty {
+                notify(tr("needPass"))
+            } else if !engine.running {
+                startCopy(dry: false)
+            }
         }
     }
 

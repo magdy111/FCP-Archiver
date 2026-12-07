@@ -11,6 +11,7 @@
 		ED3779893DEF68ECBC26DB01 /* build file app/DmgIcon */ = {isa = PBXBuildFile; fileRef = 6144F941E197B298726DB02;};
 		A1B2C3D4E5F60718293A4B15 /* build file app/SDKCard */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B16;};
 		CE2926F9FB34B1E71586BDBD /* build file app/FinalCutApps */ = {isa = PBXBuildFile; fileRef = FF0A77F91DD0156ABA6C75B5;};
+		CEA000000000000000000001 /* build file app/AppsBar */ = {isa = PBXBuildFile; fileRef = FFA000000000000000000001;};
 		DA31ED49C83C230EEFCD1644 /* build file app/UpdateChecker */ = {isa = PBXBuildFile; fileRef = 63A5676D388800D9CF3FA26C;};
 		1A157B9E64AF0F2CA0D90CE9 /* build file app/WhatsNewSheet */ = {isa = PBXBuildFile; fileRef = A53FCA62AFECD314D2963C0B;};
 		4C047E1510C99604A5C623EE /* build file app/MenuBar */ = {isa = PBXBuildFile; fileRef = A146A4DCF00E308C48D79B56;};
@@ -57,6 +58,7 @@
 		6144F941E197B298726DB02 /* DmgIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "DmgIcon.swift"; path = "Sources/ProjectArchiver/DmgIcon.swift"; sourceTree = SOURCE_ROOT;};
 		A1B2C3D4E5F60718293A4B16 /* SDKCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SDKCard.swift"; path = "Sources/ProjectArchiver/SDKCard.swift"; sourceTree = SOURCE_ROOT;};
 		FF0A77F91DD0156ABA6C75B5 /* FinalCutApps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "FinalCutApps.swift"; path = "Sources/ProjectArchiver/FinalCutApps.swift"; sourceTree = SOURCE_ROOT;};
+		FFA000000000000000000001 /* AppsBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AppsBar.swift"; path = "Sources/ProjectArchiver/AppsBar.swift"; sourceTree = SOURCE_ROOT;};
 		63A5676D388800D9CF3FA26C /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UpdateChecker.swift"; path = "Sources/ProjectArchiver/UpdateChecker.swift"; sourceTree = SOURCE_ROOT;};
 		A53FCA62AFECD314D2963C0B /* WhatsNewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "WhatsNewSheet.swift"; path = "Sources/ProjectArchiver/WhatsNewSheet.swift"; sourceTree = SOURCE_ROOT;};
 		A146A4DCF00E308C48D79B56 /* MenuBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "MenuBar.swift"; path = "Sources/ProjectArchiver/MenuBar.swift"; sourceTree = SOURCE_ROOT;};
@@ -105,6 +107,7 @@
 				6144F941E197B298726DB02,
 				A1B2C3D4E5F60718293A4B16,
 				FF0A77F91DD0156ABA6C75B5,
+				FFA000000000000000000001,
 				63A5676D388800D9CF3FA26C,
 				A53FCA62AFECD314D2963C0B,
 				A146A4DCF00E308C48D79B56,
@@ -205,6 +208,7 @@
 				ED3779893DEF68ECBC26DB01,
 				A1B2C3D4E5F60718293A4B15,
 				CE2926F9FB34B1E71586BDBD,
+				CEA000000000000000000001,
 				DA31ED49C83C230EEFCD1644,
 				1A157B9E64AF0F2CA0D90CE9,
 				4C047E1510C99604A5C623EE,
