@@ -50,7 +50,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
-cp "$DIR/README.md" "$STAGE/Read me first.md"
+if [ -f "$DIR/README.md" ]; then cp "$DIR/README.md" "$STAGE/Read me first.md"; fi
 cp "$DIR/STEPS.txt" "$STAGE/Steps.txt"
 rm -f "$DMG"
 hdiutil create -volname "$NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
