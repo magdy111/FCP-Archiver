@@ -12,6 +12,7 @@ struct ContentView: View {
     @AppStorage("inclTemplates") private var inclTemplates = true
     @AppStorage("usedOnly") private var usedOnly = true
     @AppStorage("packOne") private var packOne = false
+    @AppStorage("compressLevel") private var compressLevel = 0
     @AppStorage("deepCheck") private var deepCheck = false
     @AppStorage("encrypt") private var encrypt = false
     @AppStorage("openAfter") private var openAfter = false
@@ -45,6 +46,8 @@ struct ContentView: View {
     @State private var resumeOut = UserDefaults.standard.string(forKey: "resumeOut") ?? ""
     @State private var lastRunUnpack = false
     @State private var showMissingConfirm = false
+    @State private var unpackChecking = false
+    @State private var unpackConflict: Engine.UnpackCheck? = nil
 
     @State private var library = ""
     @State private var note = ""
@@ -216,6 +219,12 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(isDark: isDark, rtl: rtl, fromVersion: whatsNewFrom)
+        }
+        .sheet(item: $unpackConflict) { check in
+            UnpackConflictSheet(check: check, isDark: isDark, rtl: rtl,
+                                onKeepBoth: { unpackConflict = nil; startUnpackNow(policy: "keep-both") },
+                                onReplace: { unpackConflict = nil; startUnpackNow(policy: "replace") },
+                                onCancel: { unpackConflict = nil })
         }
         .onAppear {
             fcpApps = FinalCutApps.installed()
@@ -451,6 +460,34 @@ struct ContentView: View {
         }
     }
 
+    // Compression: the same three choices the Windows version offers. Balanced and Smallest only
+    // exist inside one image, so picking either one packs the archive into a single .dmg.
+    private var compressionRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: 12) {
+                Text(tr("compTitle"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.text(isDark))
+                Spacer(minLength: 8)
+                PASegmented(options: [(0, tr("compStore")), (1, tr("compBalanced")), (2, tr("compSmallest"))],
+                            selection: $compressLevel)
+            }
+            Text(tr("capCompress"))
+                .font(.system(size: 11))
+                .foregroundColor(Theme.subtext(isDark))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // The value the engine takes for the level on screen.
+    private var compressKey: String {
+        switch compressLevel {
+        case 1: return "balanced"
+        case 2: return "smallest"
+        default: return "store"
+        }
+    }
+
     private var optionsCard: some View {
         PaperCard(dark: isDark, padding: 12) {
             VStack(alignment: .leading, spacing: 0) {
@@ -467,6 +504,8 @@ struct ContentView: View {
                 optionRow(tr("deepCheck"), tr("capDeepCheck"), $deepCheck)
                 Divider().opacity(0.35).padding(.vertical, 6)
                 optionRow(tr("packOne"), tr("capPackOne"), $packOne)
+                Divider().opacity(0.35).padding(.vertical, 6)
+                compressionRow
                 Divider().opacity(0.35).padding(.vertical, 6)
                 optionRow(tr("encrypt"), tr("capEncrypt"), $encrypt)
             }
@@ -510,7 +549,7 @@ struct ContentView: View {
     // The steps of a running archive. The stage comes from the STAGE= lines the engine prints.
     private var stepList: some View {
         var steps = ["precheck", "copy", "extras", "verify", "report"]
-        if packOne || encrypt { steps.append("pack") }
+        if packOne || encrypt || compressLevel > 0 { steps.append("pack") }
         let current = steps.firstIndex(of: engine.stage) ?? 0
         return VStack(alignment: .leading, spacing: 5) {
             ForEach(Array(steps.enumerated()), id: \.offset) { index, key in
@@ -661,7 +700,13 @@ struct ContentView: View {
                         .textFieldStyle(.roundedBorder)
                     Button(tr("unpack")) { runUnpack() }
                         .paButton(true)
-                        .disabled(unpackImage.isEmpty || dest.isEmpty || engine.running)
+                        .disabled(unpackImage.isEmpty || dest.isEmpty || engine.running || unpackChecking)
+                }
+
+                if unpackChecking {
+                    Text(tr("unpackChecking"))
+                        .font(.system(size: 11))
+                        .foregroundColor(Theme.subtext(isDark))
                 }
 
                 Text(tr("unpackHint"))
@@ -1016,6 +1061,7 @@ struct ContentView: View {
                                    includeTemplates: inclTemplates,
                                    usedOnly: usedOnly,
                                    packOne: packOne,
+                                   compress: compressKey,
                                    dryRun: dry,
                                    resume: resume,
                                    name: archiveName.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -1056,10 +1102,24 @@ struct ContentView: View {
         tab = 2
         guard !unpackImage.isEmpty else { return }
         guard !dest.isEmpty else { notify(tr("needDest")); return }
-        guard !engine.running else { return }
+        guard !engine.running, !unpackChecking else { return }
+        unpackChecking = true
+        engine.checkUnpack(image: unpackImage, to: dest, password: unpackPassword, lang: lang) { check in
+            unpackChecking = false
+            guard check.ok else { notify(check.error); return }
+            // Something already at the destination differs from the archive: ask before writing.
+            if !check.conflicts.isEmpty {
+                unpackConflict = check
+                return
+            }
+            startUnpackNow(policy: "keep-both")
+        }
+    }
+
+    private func startUnpackNow(policy: String) {
         pendingOpen = openAfterUnpack
         lastRunUnpack = true
-        engine.startUnpack(image: unpackImage, to: dest, password: unpackPassword, lang: lang)
+        engine.startUnpack(image: unpackImage, to: dest, password: unpackPassword, lang: lang, policy: policy)
     }
 
     private func notify(_ text: String) {
@@ -1096,3 +1156,74 @@ struct LiveObserver<Content: View>: View {
     var body: some View { content() }
 }
 
+// Asked before a restore writes over files that are already at the destination.
+// The check runs before anything is copied, so every answer here starts from "nothing written":
+// Keep both puts the archive in a folder of its own, Replace writes over the differing files
+// (and removes nothing else), Cancel leaves the folder exactly as it was.
+struct UnpackConflictSheet: View {
+    let check: Engine.UnpackCheck
+    let isDark: Bool
+    let rtl: Bool
+    var onKeepBoth: () -> Void
+    var onReplace: () -> Void
+    var onCancel: () -> Void
+
+    private var shown: [String] { Array(check.conflicts.prefix(6)) }
+    private var rest: Int { max(0, check.conflicts.count - shown.count) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(tr("unpackConflictTitle"))
+                .font(Hand.font(22))
+                .foregroundColor(Theme.text(isDark))
+            Text(String(format: tr("unpackConflictBody"), check.conflicts.count))
+                .font(.system(size: 13))
+                .foregroundColor(Theme.text(isDark))
+                .fixedSize(horizontal: false, vertical: true)
+
+            PaperCard(dark: isDark, padding: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(shown, id: \.self) { path in
+                        Text(path)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundColor(Theme.subtext(isDark))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
+                    if rest > 0 {
+                        Text(String(format: tr("unpackConflictMore"), rest))
+                            .font(.system(size: 11))
+                            .foregroundColor(Theme.subtext(isDark))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("capKeepBoth"))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.subtext(isDark))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(tr("capReplace"))
+                    .font(.system(size: 11))
+                    .foregroundColor(Theme.subtext(isDark))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 10) {
+                Spacer(minLength: 0)
+                Button(tr("cancel")) { onCancel() }
+                    .paButton(false)
+                Button(tr("replaceExisting")) { onReplace() }
+                    .paButton(false)
+                Button(tr("keepBoth")) { onKeepBoth() }
+                    .paButton(true)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 520, maxWidth: 560, alignment: .leading)
+        .background(Theme.card(isDark))
+        .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
+    }
+}

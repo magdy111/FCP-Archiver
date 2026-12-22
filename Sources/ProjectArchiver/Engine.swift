@@ -23,6 +23,8 @@ struct ArchiveConfig {
     var includeTemplates: Bool
     var usedOnly: Bool
     var packOne: Bool
+    // store, balanced or smallest. The last two pack the archive into one .dmg and compress it.
+    var compress: String = "store"
     var dryRun: Bool
     var resume: String = ""
     var name: String = ""
@@ -114,6 +116,7 @@ final class Engine: ObservableObject {
         if config.deep { arguments.append("--deep") }
         if config.encrypt && !config.dryRun { arguments.append("--encrypt") }
         if config.packOne && !config.dryRun { arguments.append("--pack") }
+        arguments.append(contentsOf: ["--compress", config.compress])
         if !config.includeFonts { arguments.append("--skip-fonts") }
         if !config.includeTemplates { arguments.append("--skip-templates") }
         if config.usedOnly { arguments.append("--used-only") }
@@ -125,7 +128,9 @@ final class Engine: ObservableObject {
     }
 
     // Unpack an archive image made by this app into a normal folder. Copy-only.
-    func startUnpack(image: String, to folder: String, password: String, lang: String) {
+    // policy: keep-both puts the archive in a folder of its own, replace writes into the folder
+    // that is already there (the app asks first when something differs).
+    func startUnpack(image: String, to folder: String, password: String, lang: String, policy: String = "keep-both") {
         guard state != .running else { return }
         guard let script = Engine.scriptURL() else {
             state = .failed
@@ -140,9 +145,69 @@ final class Engine: ObservableObject {
         _ = FileManager.default.createFile(atPath: progress.path, contents: Data())
         logURL = log
         progressURL = progress
-        let arguments = ["--unpack", image, "--to", folder, "--lang", lang, "--progress-file", progress.path]
+        let arguments = ["--unpack", image, "--to", folder, "--lang", lang, "--progress-file", progress.path,
+                         "--on-conflict", policy]
         launch(script: script, arguments: arguments, password: password.isEmpty ? nil : password,
                log: log, dryRun: false)
+    }
+
+    // What an unpack would touch, read before anything is written: where it would go and which
+    // files already there differ from the archive. The engine attaches the image, looks, and detaches.
+    struct UnpackCheck: Identifiable {
+        var target: String = ""
+        var conflicts: [String] = []
+        var needKB: Int = 0
+        var freeKB: Int = 0
+        var error: String = ""
+        var ok: Bool { error.isEmpty }
+        var id: String { target + "|" + String(conflicts.count) + "|" + error }
+    }
+
+    func checkUnpack(image: String, to folder: String, password: String, lang: String,
+                     completion: @escaping (UnpackCheck) -> Void) {
+        guard let script = Engine.scriptURL() else {
+            completion(UnpackCheck(error: tr("engineMissing")))
+            return
+        }
+        var environment = ProcessInfo.processInfo.environment
+        environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
+        if !password.isEmpty { environment["PA_PASSWORD"] = password }
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/bin/bash")
+        task.arguments = [script.path, "--unpack-check", image, "--to", folder, "--lang", lang]
+        task.environment = environment
+        let pipe = Pipe()
+        task.standardOutput = pipe
+        task.standardError = pipe
+        DispatchQueue.global(qos: .userInitiated).async {
+            var result = UnpackCheck()
+            do {
+                try task.run()
+            } catch {
+                result.error = error.localizedDescription
+                DispatchQueue.main.async { completion(result) }
+                return
+            }
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            task.waitUntilExit()
+            let text = String(data: data, encoding: .utf8) ?? ""
+            for line in text.split(separator: "\n") {
+                let s = String(line)
+                if s.hasPrefix("UNPACK_TARGET=") {
+                    result.target = String(s.dropFirst("UNPACK_TARGET=".count))
+                } else if s.hasPrefix("CONFLICT=") {
+                    result.conflicts.append(String(s.dropFirst("CONFLICT=".count)))
+                } else if s.hasPrefix("NEED_KB=") {
+                    result.needKB = Int(s.dropFirst("NEED_KB=".count)) ?? 0
+                } else if s.hasPrefix("FREE_KB=") {
+                    result.freeKB = Int(s.dropFirst("FREE_KB=".count)) ?? 0
+                } else if s.hasPrefix("CHECK_ERROR=") {
+                    result.error = String(s.dropFirst("CHECK_ERROR=".count))
+                }
+            }
+            if task.terminationStatus != 0 && result.error.isEmpty { result.error = tr("unpackCheckFailed") }
+            DispatchQueue.main.async { completion(result) }
+        }
     }
 
     private func launch(script: URL, arguments: [String], password: String?, log: URL, dryRun: Bool) {

@@ -6,9 +6,12 @@
 # Usage: archive.sh --library /path/Name.fcpbundle --dest /folder [--note "text"]
 #                   [--lang en|ar] [--dry-run] [--deep] [--progress-file FILE] [--log]
 #                   [--encrypt] [--skip-fonts] [--skip-templates] [--used-only] [--pack]
-#                   --unpack IMAGE.dmg --to FOLDER   (password in PA_PASSWORD when encrypted)
+#                   [--compress store|balanced|smallest]  (balanced and smallest pack into one .dmg)
+#                   --unpack IMAGE.dmg --to FOLDER [--on-conflict keep-both|replace]
+#                   --unpack-check IMAGE.dmg --to FOLDER  (reads only: says what an unpack would touch)
+#                   (password in PA_PASSWORD when encrypted)
 
-LIB=""; DEST=""; NOTE=""; LANGX="en"; DRY=0; DEEP=0; PFILE=""; SHOWLOG=0; MODE=""; ENCRYPT=0; A1=""; A2=""; SKEY=""; SVAL=""; DAYS=30; SKIPF=0; SKIPT=0; USEDT=0; PACK=0; UNPACK=""; TODIR=""; VNAME=""; RESUME=""; ARCHNAME=""
+LIB=""; DEST=""; NOTE=""; LANGX="en"; DRY=0; DEEP=0; PFILE=""; SHOWLOG=0; MODE=""; ENCRYPT=0; A1=""; A2=""; SKEY=""; SVAL=""; DAYS=30; SKIPF=0; SKIPT=0; USEDT=0; PACK=0; UNPACK=""; TODIR=""; VNAME=""; RESUME=""; ARCHNAME=""; COMPRESS="store"; ONCONFLICT="keep-both"
 while [ $# -gt 0 ]; do
   case "$1" in
     --library) LIB="$2"; shift 2;;
@@ -24,6 +27,9 @@ while [ $# -gt 0 ]; do
     --used-only) USEDT=1; shift;;
     --pack) PACK=1; shift;;
     --unpack) MODE="unpack"; UNPACK="$2"; shift 2;;
+    --unpack-check) MODE="check"; UNPACK="$2"; shift 2;;
+    --on-conflict) ONCONFLICT="$2"; shift 2;;
+    --compress) COMPRESS="$2"; shift 2;;
     --to) TODIR="$2"; shift 2;;
     --progress-file) PFILE="$2"; shift 2;;
     --log) SHOWLOG=1; shift;;
@@ -37,6 +43,11 @@ while [ $# -gt 0 ]; do
     *) echo "unknown option: $1" >&2; exit 2;;
   esac
 done
+
+case "$COMPRESS" in store|balanced|smallest) ;; *) COMPRESS="store";; esac
+case "$ONCONFLICT" in replace) ;; *) ONCONFLICT="keep-both";; esac
+# Compression only exists inside one image, so asking for it turns packing on.
+if [ "$COMPRESS" != "store" ]; then PACK=1; fi
 
 HOME_DIR="${HOME:-/tmp}"
 LOGFILE="$HOME_DIR/Documents/Project Archiver Log.txt"
@@ -141,6 +152,39 @@ if [ "$MODE" = "get" ]; then [ -f "$SETFILE" ] && grep "^$SKEY=" "$SETFILE" | ta
 if [ "$MODE" = "set" ]; then
   mkdir -p "$SETDIR"; [ -f "$SETFILE" ] && grep -v "^$SKEY=" "$SETFILE" > "$SETFILE.new"; echo "$SKEY=$SVAL" >> "$SETFILE.new"; mv "$SETFILE.new" "$SETFILE"; exit 0
 fi
+if [ "$MODE" = "check" ]; then
+  # Read-only: attach the image, say where it would go and which files there would be replaced,
+  # then detach. Nothing is copied and nothing is written, so the app can ask before a restore.
+  [ -f "$UNPACK" ] || { echo "CHECK_ERROR=image not found"; progress "FAILED"; exit 2; }
+  [ -d "$TODIR" ] || { echo "CHECK_ERROR=destination folder not found"; progress "FAILED"; exit 2; }
+  command -v hdiutil >/dev/null 2>&1 || { echo "CHECK_ERROR=hdiutil not found (macOS only)"; progress "FAILED"; exit 2; }
+  MP="$(mktemp -d "${TMPDIR:-/tmp}/pa_chk.XXXXXX")"
+  if [ -n "$PA_PASSWORD" ]; then
+    printf '%s' "$PA_PASSWORD" | hdiutil attach -readonly -nobrowse -noverify -stdinpass -mountpoint "$MP" "$UNPACK" >/dev/null 2>"$MP.err" || RC=1
+  else
+    hdiutil attach -readonly -nobrowse -noverify -mountpoint "$MP" "$UNPACK" >/dev/null 2>"$MP.err" || RC=1
+  fi
+  if [ "${RC:-0}" = 1 ]; then echo "$(m badopen)"; head -n 3 "$MP.err"; rm -f "$MP.err"; rmdir "$MP" 2>/dev/null; progress "FAILED"; exit 3; fi
+  rm -f "$MP.err"
+  NAME="$(basename "$UNPACK" .dmg)"; TARGET="$(cd "$TODIR" && pwd -P)/$NAME"
+  NEEDU=$(du -sk "$MP" 2>/dev/null | cut -f1); FREEU=$(df -k "$TODIR" | awk 'NR==2{print $4}')
+  echo "UNPACK_TARGET=$TARGET"
+  echo "NEED_KB=${NEEDU:-0}"; echo "FREE_KB=${FREEU:-0}"
+  NDIFF=0
+  if [ -d "$TARGET" ]; then
+    LIST="$(mktemp "${TMPDIR:-/tmp}/pa_chklist.XXXXXX")"
+    rsync -an --itemize-changes --exclude ".fseventsd" --exclude ".Spotlight-V100" --exclude ".Trashes" --exclude ".DS_Store" "$MP/" "$TARGET/" 2>/dev/null > "$LIST"
+    # ">f+++++++++" is a file the destination does not have yet. Any other ">f" line is a file
+    # that is already there and differs, so it is the one the restore would replace.
+    NDIFF=$(awk '/^>f/ && $1 != ">f+++++++++" { c++ } END { print c+0 }' "$LIST")
+    awk '/^>f/ && $1 != ">f+++++++++" { print "CONFLICT=" $2 }' "$LIST" | head -n 50
+    rm -f "$LIST"
+  fi
+  echo "CONFLICTS=$NDIFF"
+  hdiutil detach "$MP" >/dev/null 2>&1 || hdiutil detach -force "$MP" >/dev/null 2>&1
+  rmdir "$MP" 2>/dev/null
+  echo "CHECK_DONE=1"; progress "DONE"; exit 0
+fi
 if [ "$MODE" = "unpack" ]; then
   [ -f "$UNPACK" ] || { echo "image not found: $UNPACK"; progress "FAILED"; exit 2; }
   [ -d "$TODIR" ] || { echo "destination folder not found: $TODIR"; progress "FAILED"; exit 2; }
@@ -158,8 +202,15 @@ if [ "$MODE" = "unpack" ]; then
   if [ "${FREEU:-0}" -lt $((NEEDU + NEEDU/20 + 10240)) ]; then
     echo "$(m nospace)"; hdiutil detach "$MP" >/dev/null 2>&1; rmdir "$MP" 2>/dev/null; progress "FAILED"; exit 3
   fi
-  [ ! -e "$DESTU" ] || DESTU="${DESTU}_$(date +%H%M%S)"
-  mkdir -p "$DESTU" || { hdiutil detach "$MP" >/dev/null 2>&1; progress "FAILED"; exit 1; }
+  # keep-both: the archive lands in a folder of its own, next to whatever is already there.
+  # replace: the files that are already there are replaced by the archive's copies, and nothing
+  # else in that folder is removed (no delete, so files the archive does not carry stay).
+  if [ "$ONCONFLICT" = "replace" ]; then
+    mkdir -p "$DESTU" || { hdiutil detach "$MP" >/dev/null 2>&1; progress "FAILED"; exit 1; }
+  else
+    [ ! -e "$DESTU" ] || DESTU="${DESTU}_$(date +%H%M%S)"
+    mkdir -p "$DESTU" || { hdiutil detach "$MP" >/dev/null 2>&1; progress "FAILED"; exit 1; }
+  fi
   progress "0 1"
   rsync -a --exclude ".fseventsd" --exclude ".Spotlight-V100" --exclude ".Trashes" --exclude ".DS_Store" "$MP/" "$DESTU/" 2>"$DESTU.err"; RS=$?
   hdiutil detach "$MP" >/dev/null 2>&1 || hdiutil detach -force "$MP" >/dev/null 2>&1
@@ -456,6 +507,7 @@ MACV="$(sw_vers -productVersion 2>/dev/null || uname -sr)"
   echo "macOS: $MACV"
   [ -n "$NOTE" ] && echo "Note: $NOTE"
   echo "Files in library copy: $NFILES, linked media copied inside: $NLINKS, missing media: $NMISS"
+  echo "Compression: $COMPRESS"
   echo "Size: $(mb $NEEDK)"
   echo
   echo "Events:"; ls -1 "$LIB" | grep -v -e '^__' -e '\.plist$' -e '\.flexolibrary$' | sed 's/^/  - /'
@@ -545,12 +597,18 @@ if { [ "$ENCRYPT" = 1 ] || [ "$PACK" = 1 ]; } && [ "$BAD" -eq 0 ]; then
   if ! command -v hdiutil >/dev/null 2>&1; then echo "Packing unavailable (needs macOS), plain folder kept: $OUT"
   elif [ "$ENCRYPT" = 1 ] && [ -z "$PA_PASSWORD" ]; then echo "Encryption needs a password, plain folder kept: $OUT"
   else
-    # Uncompressed, read-only image: fast, one file, media is already compressed.
+    # One read-only image. Store writes it uncompressed (fast; media is already compressed),
+    # Balanced compresses with zlib, Smallest with bzip2. All three open the same way.
+    case "$COMPRESS" in
+      balanced) IMGFMT=UDZO;;
+      smallest) IMGFMT=UDBZ;;
+      *) IMGFMT=UDRO;;
+    esac
     packit() {
       if [ "$ENCRYPT" = 1 ]; then
-        printf '%s' "$PA_PASSWORD" | hdiutil create -encryption AES-256 -stdinpass -fs "$1" -format UDRO -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
+        printf '%s' "$PA_PASSWORD" | hdiutil create -encryption AES-256 -stdinpass -fs "$1" -format "$IMGFMT" -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
       else
-        hdiutil create -fs "$1" -format UDRO -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
+        hdiutil create -fs "$1" -format "$IMGFMT" -volname "$BASE" -srcfolder "$OUT" -ov "$OUT.dmg" >/dev/null 2>&1
       fi
     }
     verifyit() {
